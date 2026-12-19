@@ -178,6 +178,59 @@
       ],
       "additionalProperties": false
     },
+    "novel_source": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "faithful",
+            "adaptation"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "novel_ref": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "source",
+            "adapted",
+            "original"
+          ]
+        },
+        "chapter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paragraph_start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "paragraph_end": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
     "beat": {
       "type": "object",
       "properties": {
@@ -206,6 +259,9 @@
         },
         "source": {
           "$ref": "#/$defs/source_span"
+        },
+        "novel_ref": {
+          "$ref": "#/$defs/novel_ref"
         },
         "prop_ids": {
           "type": "array",
@@ -317,6 +373,9 @@
         "target_duration_seconds": {
           "type": "number",
           "minimum": 0.1
+        },
+        "novel_source": {
+          "$ref": "#/$defs/novel_source"
         },
         "character_arcs": {
           "type": "array",

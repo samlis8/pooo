@@ -6,7 +6,7 @@ Pooo 是一套面向 AI 短剧制作的 Skill，覆盖剧情、分镜、导演�
 
 | Skill | 输入 | 输出 |
 | --- | --- | --- |
-| [pooo-story](skills/pooo-story/SKILL.md) | 创作需求或可读取的视频 | 人物动机、冲突、场景、动作节拍、对白和时长预算 |
+| [pooo-story](skills/pooo-story/SKILL.md) | 创作需求、可读取的视频或小说文本 | 人物动机、冲突、场景、动作节拍、对白和时长预算 |
 | [pooo-storyboard](skills/pooo-storyboard/SKILL.md) | 剧情、项目设定 | 镜头顺序、目的、起止状态、关键帧描述和时长 |
 | [pooo-direction](skills/pooo-direction/SKILL.md) | 分镜、剧情、项目设定 | 机位、景别、运镜、灯光、表演、声音和转场 |
 | [pooo-generation](skills/pooo-generation/SKILL.md) | 导演方案、分镜、项目设定、模型能力配置 | 生成任务、提示词、参考图和尝试记录 |
@@ -30,6 +30,18 @@ Pooo 是一套面向 AI 短剧制作的 Skill，覆盖剧情、分镜、导演�
 > 使用 pooo-generation，根据导演方案和分镜规划生成任务，保持角色与场景连续。预览 MiniMax H3 和 Seedance 参数，不提交接口。
 
 单独调用时，请提供上一步的 JSON 和项目设定。提取已有视频剧情时，Agent 需要能够读取视频。无法读取时可以提供逐字稿或场景描述，未观察到的时间码不得编造。
+
+## 从小说改编剧情
+
+`pooo-story` 支持自然语言创作、视频提取和小说改编。小说改编默认使用 `faithful`，保留核心事件、因果关系和人物关系，将心理活动转成可表演的动作或对白。明确允许调整事件顺序、对白或增加情节时，使用 `adaptation`。
+
+> 使用 pooo-story 将提供的小说第一章改编为 60 秒短剧剧情。使用 faithful 模式，保留核心情节和人物关系，压缩环境描写，将心理活动外化。标注每个节拍对应的章节和段落，输出剧情 JSON。
+
+> 使用 pooo-story 的 adaptation 模式改编所附章节。允许为短剧节奏调整事件顺序和增加衔接情节，标明新增内容，输出剧情 JSON。
+
+请提供小说文本或可读取的文件，并说明章节范围和目标时长。长篇小说可按章节分别处理，保持人物和地点 ID 一致。后续仍使用现有的分镜、导演和生成 Skill，分镜默认采用 `creative`。
+
+小说结果在 `story.novel_source` 记录模式及已知的标题、来源位置。每个节拍的 `novel_ref.kind` 标记 `source`（原文事件）、`adapted`（基于原文的影视化处理）或 `original`（新增事件，仅用于 adaptation）。前两类记录 `chapter`、`paragraph_start` 和 `paragraph_end`，段落从 1 开始且包含结束段。新增事件不填写原文段落。段落编号以提供的章节或片段为准。
 
 ## 分镜模式
 
@@ -56,7 +68,7 @@ python3 tools/validate.py output.json --require-confirmed
 | 字段 | 内容 |
 | --- | --- |
 | `project` | 角色、地点、道具和参考图登记 |
-| `story` | 场景、剧情节拍、对白和时长预算 |
+| `story` | 场景、剧情节拍、对白和时长预算，小说改编时含来源信息 |
 | `storyboard` | 镜头、关联节拍、起止状态和关键帧描述 |
 | `direction` | 与镜头顺序对应的导演方案 |
 | `generation` | 模型能力配置、生成任务和尝试记录 |
@@ -90,6 +102,7 @@ H3 首尾帧模式由输入图片决定画幅，预览使用 `adaptive`。提交
 - [打谷场示例](examples/threshing.json) 包含 8 个镜头，共 30 秒。
 - [车站示例](examples/lantern.json) 展示另一段剧情的完整结构。
 - [多镜头任务示例](examples/threshing-multishot.json) 展示多个镜头如何组成生成任务。
+- [小说文本](examples/threshing-novel.txt)和[小说改编完整示例](examples/threshing-novel.json) 展示章节段落如何对应节拍并进入后续制作流程。
 
 使用 Python 3.9 或更新版本，校验和参数预览无需第三方 Python 依赖。
 

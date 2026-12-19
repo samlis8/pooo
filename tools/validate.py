@@ -57,6 +57,26 @@ def unique_ids(items, key, label):
     return ids
 
 
+def validate_novel_ref(beat, novel_source):
+    ref = beat.get("novel_ref")
+    if not novel_source:
+        if ref:
+            raise ValueError(f"{beat['id']}: novel_ref requires novel_source")
+        return
+    if not ref:
+        raise ValueError(f"{beat['id']}: novel_ref required for novel adaptation")
+    if ref["kind"] == "original":
+        if novel_source["mode"] == "faithful":
+            raise ValueError(f"{beat['id']}: original events require adaptation mode")
+        if any(key in ref for key in ("chapter", "paragraph_start", "paragraph_end")):
+            raise ValueError(f"{beat['id']}: original events cannot reference novel paragraphs")
+    else:
+        if not all(key in ref for key in ("chapter", "paragraph_start", "paragraph_end")):
+            raise ValueError(f"{beat['id']}: novel chapter and paragraph range required")
+        if ref["paragraph_end"] < ref["paragraph_start"]:
+            raise ValueError(f"{beat['id']}: invalid novel paragraph range")
+
+
 def validate_source_timing(storyboard, require_confirmed=False):
     mode = storyboard.get("mode", "creative")
     shots = storyboard["shots"]
@@ -118,6 +138,7 @@ def validate_bundle(bundle):
             if beat["id"] in beat_scene:
                 raise ValueError(f"{beat['id']}: duplicate beat")
             beat_scene[beat["id"]] = scene["id"]
+            validate_novel_ref(beat, story.get("novel_source"))
             beat_props[beat["id"]] = set(beat["prop_ids"])
             if not beat_props[beat["id"]] <= props:
                 raise ValueError(f"{beat['id']}: unknown prop")
