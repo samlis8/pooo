@@ -9,7 +9,7 @@ Read `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/pr
 
 ## Choose a mode
 
-- Use `extract` when a source video is supplied and the user requests extraction or reconstruction. Use `creative` for a new storyboard from text, or when the user explicitly requests adaptation.
+- Default to `creative`, including when the story was extracted from a video. Use `extract` only when the user explicitly specifies `extract` mode.
 - If extraction is requested without access to the video, request the file. Do not invent cut times. If only a transcript is available, explain that precise cuts cannot be recovered.
 
 ## Extract
