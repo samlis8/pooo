@@ -1,0 +1,34 @@
+{
+  "project": {
+    "id": "lantern",
+    "aspect_ratio": "16:9",
+    "visual_style": "写实电影感，雨夜暖冷对比",
+    "characters": [{"id": "mei", "description": "穿深蓝雨衣的年轻女子"}],
+    "locations": [{"id": "station", "description": "雨夜空旷的旧车站站台"}]
+  },
+  "story": {
+    "title": "末班灯",
+    "logline": "雨夜，梅在旧车站发现一盏仍然亮着的灯。",
+    "scenes": [
+      {"id": "scene_1", "location_id": "station", "character_ids": ["mei"], "summary": "梅走上站台，发现灯亮着。", "action": "梅沿站台前行，停在灯下抬头。"}
+    ]
+  },
+  "storyboard": {
+    "shots": [
+      {"id": "shot_1", "scene_id": "scene_1", "action": "梅沿湿漉漉的站台前行。", "duration_seconds": 4},
+      {"id": "shot_2", "scene_id": "scene_1", "action": "梅停在灯下，抬头望向亮灯。", "duration_seconds": 3}
+    ]
+  },
+  "direction": {
+    "shots": [
+      {"shot_id": "shot_1", "framing": "中远景", "camera_angle": "平视背后", "camera_movement": "缓慢跟拍", "lighting": "冷色雨夜环境光", "performance": "步伐缓慢", "transition_out": "切"},
+      {"shot_id": "shot_2", "framing": "中近景", "camera_angle": "侧面略低", "camera_movement": "固定", "lighting": "暖色灯光照亮面部", "performance": "停步后缓缓抬头", "transition_out": "切"}
+    ]
+  },
+  "generation": {
+    "jobs": [
+      {"shot_id": "shot_1", "mode": "text_to_video", "prompt": "写实电影感，雨夜旧车站，穿深蓝雨衣的年轻女子沿湿漉漉的站台缓慢前行。中远景，平视背后，摄影机缓慢跟拍，冷色环境光。", "duration_seconds": 4, "aspect_ratio": "16:9"},
+      {"shot_id": "shot_2", "mode": "text_to_video", "prompt": "写实电影感，雨夜旧车站，穿深蓝雨衣的年轻女子停在灯下缓缓抬头。中近景，侧面略低机位，固定摄影机，暖色灯光照亮面部。", "duration_seconds": 3, "aspect_ratio": "16:9"}
+    ]
+  }
+}
