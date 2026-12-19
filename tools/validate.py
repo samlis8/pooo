@@ -57,9 +57,42 @@ def unique_ids(items, key, label):
     return ids
 
 
+def validate_source_timing(storyboard, require_confirmed=False):
+    mode = storyboard.get("mode", "creative")
+    shots = storyboard["shots"]
+    if mode == "creative":
+        if require_confirmed:
+            raise ValueError("confirmed validation requires extract mode")
+        if "source_video" in storyboard or any("source_range" in shot for shot in shots):
+            raise ValueError("creative storyboard: source timing requires extract mode")
+        return
+    if "source_video" not in storyboard:
+        raise ValueError("extract storyboard: source_video required")
+    video = storyboard["source_video"]
+    fps = video["fps_num"] / video["fps_den"]
+    cursor = 0
+    for index, shot in enumerate(shots):
+        if "source_range" not in shot:
+            raise ValueError(f"{shot['id']}: source_range required")
+        span = shot["source_range"]
+        start, end = span["start_frame"], span["end_frame"]
+        if start != cursor or end <= start or end > video["total_frames"]:
+            raise ValueError(f"{shot['id']}: source frames must cover video without gaps or overlaps")
+        if (index == 0) != (span["transition_in"] == "start"):
+            raise ValueError(f"{shot['id']}: invalid source transition")
+        if not math.isclose(shot["duration_seconds"], (end - start) / fps, abs_tol=1e-6):
+            raise ValueError(f"{shot['id']}: duration differs from source frames")
+        if require_confirmed and (span["verification"] != "confirmed" or span["transition_in"] == "unknown"):
+            raise ValueError(f"{shot['id']}: source cut needs confirmation")
+        cursor = end
+    if cursor != video["total_frames"]:
+        raise ValueError("extract storyboard: source frames must cover entire video")
+
+
 def validate_bundle(bundle):
     schema = json.loads(SCHEMA.read_text())
     validate_shape(bundle, schema, schema)
+    validate_source_timing(bundle["storyboard"])
     project = bundle["project"]
     characters = set(unique_ids(project["characters"], "id", "characters"))
     locations = set(unique_ids(project["locations"], "id", "locations"))
@@ -180,9 +213,13 @@ def validate_bundle(bundle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
+    parser.add_argument("--require-confirmed", action="store_true", help="Reject unconfirmed source cuts")
     args = parser.parse_args()
     try:
-        validate_bundle(json.loads(args.bundle.read_text()))
+        bundle = json.loads(args.bundle.read_text())
+        validate_bundle(bundle)
+        if args.require_confirmed:
+            validate_source_timing(bundle["storyboard"], require_confirmed=True)
     except (ValueError, OSError) as error:
         parser.exit(1, f"Invalid bundle: {error}\n")
     print(f"Valid bundle: {args.bundle}")

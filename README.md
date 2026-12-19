@@ -65,3 +65,25 @@ python3 tools/adapters.py examples/threshing.json --job job_02 --model seedance
 H3 首尾帧模式的画幅由输入图决定，预览使用 `adaptive`。参考图的实际尺寸、文件大小、可访问性和内容需要在提交前检查。多镜头切点仍需成片验收。
 
 官方文档 [MiniMax 创建视频任务](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md)、[火山方舟创建视频任务](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh)。
+
+## 分镜模式
+
+`pooo-storyboard` 默认在提供视频且要求提取或还原时使用 `extract`，从文字创作或明确要求改编时使用 `creative`。旧 JSON 未填写模式时按 creative 处理。
+
+**还原模式** 保留原视频镜头顺序和帧区间。需要可访问的视频文件，FFmpeg 和 FFprobe 可用于提出切点候选。候选可能漏检或误检，需要检查切点两侧及镜头内部。叠化等模糊边界应标记待核实。辅助工具目前仅支持恒定帧率视频，遇到可变帧率会报错。
+
+```bash
+python3 tools/inspect_video.py /path/to/video.mp4 > cuts.json
+# 将视频和候选切点交给 Agent 检查，生成完整 output.json 后执行
+python3 tools/validate.py output.json --require-confirmed
+```
+
+`storyboard.source_video` 保存视频位置、帧率分子分母和总帧数。每个镜头的 `source_range` 使用从 0 开始的帧号，结束帧不包含在区间内。校验检查连续覆盖、帧数对应时长及确认标记。确认标记由检查者填写，校验器无法自行证明切点正确。
+
+**创作模式** 可按剧情调整镜头数量与时长，输出 `storyboard.mode = creative`。
+
+调用示例
+
+> 使用 pooo-story 提取这个视频的剧情，再使用 pooo-storyboard 的 extract 模式还原分镜。逐个核对原视频切点，记录帧区间和转场；不确定的标记待核实。保存完整 JSON 并运行严格校验。
+
+> 使用 pooo-storyboard 的 creative 模式，根据上一步剧情重新设计分镜，保持总时长 30 秒、画幅 9:16。

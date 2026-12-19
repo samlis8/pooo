@@ -412,7 +412,7 @@
         },
         "duration_seconds": {
           "type": "number",
-          "minimum": 0.1
+          "minimum": 1e-06
         },
         "prop_ids": {
           "type": "array",
@@ -421,6 +421,9 @@
             "minLength": 1
           },
           "minItems": 0
+        },
+        "source_range": {
+          "$ref": "#/$defs/shot_source"
         }
       },
       "required": [
@@ -446,6 +449,16 @@
             "$ref": "#/$defs/shot"
           },
           "minItems": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "extract",
+            "creative"
+          ]
+        },
+        "source_video": {
+          "$ref": "#/$defs/source_video"
         }
       },
       "required": [
@@ -697,7 +710,7 @@
         },
         "duration_seconds": {
           "type": "number",
-          "minimum": 0.1
+          "minimum": 1e-06
         },
         "aspect_ratio": {
           "type": "string",
@@ -811,6 +824,72 @@
       "required": [
         "prop_id",
         "state"
+      ],
+      "additionalProperties": false
+    },
+    "source_video": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fps_num": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fps_den": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_frames": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "uri",
+        "fps_num",
+        "fps_den",
+        "total_frames"
+      ],
+      "additionalProperties": false
+    },
+    "shot_source": {
+      "type": "object",
+      "properties": {
+        "start_frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_frame": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "transition_in": {
+          "type": "string",
+          "enum": [
+            "start",
+            "cut",
+            "dissolve",
+            "other",
+            "unknown"
+          ]
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "candidate",
+            "uncertain"
+          ]
+        }
+      },
+      "required": [
+        "start_frame",
+        "end_frame",
+        "transition_in",
+        "verification"
       ],
       "additionalProperties": false
     }

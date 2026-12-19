@@ -1,16 +1,33 @@
 ---
 name: pooo-storyboard
-description: Plan timed visual shots, keyframes and beat coverage from a structured short-drama story.
+description: Plan creative storyboards or reconstruct source-video cuts with frame-based timing and beat coverage.
 ---
 
 # Storyboard
 
 Read `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
-1. Work scene by scene. Decide what the audience should learn or feel in each shot and assign a stable shot ID.
-2. Reference the covered beat IDs in order. Cover every beat; a beat may span consecutive shots. Keep shots within one scene.
-3. Specify the visible action, purpose, start and end state, and start/end keyframe descriptions. Reference visible props with `prop_ids` from the covered beats. Keep character positions and action handoffs consistent with the scene. Add `image_uri` to a keyframe only when an actual image location is supplied.
-4. Budget shot durations to match each scene's beat budget. Split complicated actions when needed and preserve meaningful pauses.
-5. Leave camera and lighting decisions to direction. Keep editorial shots independent of generation jobs; generation can group shots when a model supports it.
+## Choose a mode
+
+- Use `extract` when a source video is supplied and the user requests extraction or reconstruction. Use `creative` for a new storyboard from text, or when the user explicitly requests adaptation.
+- If extraction is requested without access to the video, request the file. Do not invent cut times. If only a transcript is available, explain that precise cuts cannot be recovered.
+
+## Extract
+
+1. Inspect the source video. From the project root, run `python3 tools/inspect_video.py VIDEO` when FFmpeg and FFprobe are available. This provides frame-rate metadata and candidate cuts for constant-frame-rate video. It can miss cuts or flag camera motion. Variable-frame-rate input is rejected by this helper.
+2. Review frames on both sides of each candidate and inspect intervals for missed cuts. Check dissolves and other transitions separately. Mark each boundary `confirmed` only after checking the source frames. Use `candidate` or `uncertain` for unverified boundaries and `unknown` for an unknown transition.
+3. Set `mode` to `extract` and copy the verified source metadata into `source_video`. Use zero-based `source_range.start_frame` and exclusive `end_frame` on each shot. Cover the source from frame 0 to `total_frames` without gaps or overlaps. For a dissolve, document the chosen boundary and keep it unconfirmed if ambiguous. The first `transition_in` is `start`; later values are `cut`, `dissolve`, `other` or `unknown`.
+4. Set each duration to `(end_frame - start_frame) * fps_den / fps_num`. Preserve observed actions and order. Align story beat budgets to these durations if the earlier extraction was approximate. Do not impose a preferred shot length.
+5. For a complete bundle run `python3 tools/validate.py output.json --require-confirmed`. This checks timing and confirmation flags. It cannot verify visual judgments.
+
+## Creative
+
+Set `mode` to `creative`. Plan shots around narrative beats and the requested runtime. Shot durations and cuts may change. Do not claim source-frame accuracy.
+
+## Both modes
+
+1. Work scene by scene. Assign stable shot IDs and reference covered beat IDs in order. A beat may span consecutive shots.
+2. Specify visible action, purpose, start/end state and start/end keyframe descriptions. Reference visible props from the covered beats. Add `image_uri` only for an actual supplied image.
+3. Leave camera and lighting decisions to direction. Keep editorial shots independent of generation jobs.
 
 Return a JSON object matching `$defs.storyboard`.
