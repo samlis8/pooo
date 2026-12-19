@@ -22,7 +22,11 @@ Read `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/pr
 
 ## Creative
 
-Set `mode` to `creative`. Plan shots around narrative beats and the requested runtime. Shot durations and cuts may change. Do not claim source-frame accuracy.
+Set `mode` to `creative`. Plan shot lengths, cuts and total runtime around narrative rhythm. By default, let the total emerge from the redesigned shots. A source video's runtime and the story's existing estimated budget are references, not fixed limits.
+
+If the user explicitly requests a total duration or a range, honor it. If the user explicitly asks to preserve the source runtime, use that budget. Explain a material tradeoff if the requested duration cannot fit the story.
+
+When runtime changes, report the new total and propose updated beat durations and `story.target_duration_seconds`. When maintaining a complete bundle, update those budgets alongside the storyboard so scene and total durations agree. Preserve beat IDs and story content. Do not claim source-frame accuracy.
 
 ## Both modes
 

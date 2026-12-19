@@ -80,10 +80,12 @@ python3 tools/validate.py output.json --require-confirmed
 
 `storyboard.source_video` 保存视频位置、帧率分子分母和总帧数。每个镜头的 `source_range` 使用从 0 开始的帧号，结束帧不包含在区间内。校验检查连续覆盖、帧数对应时长及确认标记。确认标记由检查者填写，校验器无法自行证明切点正确。
 
-**创作模式** 可按剧情调整镜头数量与时长，输出 `storyboard.mode = creative`。
+**创作模式** 默认根据叙事节奏调整镜头数量、单镜头时长和总时长。原视频时长仅供参考。明确指定总时长或要求保持原时长时才固定预算。总时长变化时同步更新剧情节拍预算与目标时长，输出 `storyboard.mode = creative`。
 
 调用示例
 
 > 使用 pooo-story 提取这个视频的剧情，再使用 pooo-storyboard 的 extract 模式还原分镜。逐个核对原视频切点，记录帧区间和转场；不确定的标记待核实。保存完整 JSON 并运行严格校验。
 
-> 使用 pooo-storyboard 的 creative 模式，根据上一步剧情重新设计分镜，保持总时长 30 秒、画幅 9:16。
+> 使用 pooo-storyboard 的 creative 模式，根据上一步剧情重新设计分镜。画幅 9:16，总时长按叙事节奏决定。
+
+> 如需固定时长，补充要求总时长 30 秒。
