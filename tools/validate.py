@@ -1,6 +1,8 @@
 """Validate Pooo bundles using the JSON Schema keywords used by this project."""
 import argparse
 import json
+import math
+from itertools import groupby
 from pathlib import Path
 
 SCHEMA = Path(__file__).resolve().parents[1] / "contracts" / "production.schema.json"
@@ -17,7 +19,8 @@ def validate_shape(value, schema, root, path="$"):
         "object": lambda v: isinstance(v, dict),
         "array": lambda v: isinstance(v, list),
         "string": lambda v: isinstance(v, str),
-        "number": lambda v: type(v) in (int, float),
+        "number": lambda v: type(v) in (int, float) and math.isfinite(v),
+        "integer": lambda v: type(v) in (int, float) and math.isfinite(v) and v == int(v),
     }
     kind = schema["type"]
     if not types[kind](value):
@@ -43,7 +46,7 @@ def validate_shape(value, schema, root, path="$"):
             validate_shape(item, schema["items"], root, f"{path}[{index}]")
     if kind == "string" and len(value) < schema.get("minLength", 0):
         raise ValueError(f"{path}: empty string")
-    if kind == "number" and not value >= schema.get("minimum", float("-inf")):
+    if kind in ("number", "integer") and not value >= schema.get("minimum", float("-inf")):
         raise ValueError(f"{path}: below minimum")
 
 
@@ -60,30 +63,113 @@ def validate_bundle(bundle):
     project = bundle["project"]
     characters = set(unique_ids(project["characters"], "id", "characters"))
     locations = set(unique_ids(project["locations"], "id", "locations"))
-    scenes = bundle["story"]["scenes"]
-    scene_ids = set(unique_ids(scenes, "id", "scenes"))
+    props = set(unique_ids(project["props"], "id", "props"))
+    registered_images = {image for asset in project["characters"] + project["locations"] + project["props"]
+                         for image in asset["reference_images"]}
+    story = bundle["story"]
+    arc_ids = unique_ids(story["character_arcs"], "character_id", "character arcs")
+    if not set(arc_ids) <= characters:
+        raise ValueError("character arcs: unknown character")
+    scenes = story["scenes"]
+    unique_ids(scenes, "id", "scenes")
+    beat_scene = {}
+    beat_props = {}
+    beat_order = []
+    scene_budgets = {}
     for scene in scenes:
         if scene["location_id"] not in locations:
             raise ValueError(f"{scene['id']}: unknown location")
         if not set(scene["character_ids"]) <= characters:
             raise ValueError(f"{scene['id']}: unknown character")
+        for beat in scene["beats"]:
+            if beat["id"] in beat_scene:
+                raise ValueError(f"{beat['id']}: duplicate beat")
+            beat_scene[beat["id"]] = scene["id"]
+            beat_props[beat["id"]] = set(beat["prop_ids"])
+            if not beat_props[beat["id"]] <= props:
+                raise ValueError(f"{beat['id']}: unknown prop")
+            beat_order.append(beat["id"])
+            if sum(line["duration_seconds"] for line in beat["dialogue"]) > beat["duration_seconds"]:
+                raise ValueError(f"{beat['id']}: dialogue exceeds beat duration")
+            if "source" in beat and beat["source"]["end_seconds"] <= beat["source"]["start_seconds"]:
+                raise ValueError(f"{beat['id']}: invalid source time span")
+            for line in beat["dialogue"]:
+                if line["speaker_id"] not in scene["character_ids"]:
+                    raise ValueError(f"{beat['id']}: unknown speaker in scene")
+        scene_budgets[scene["id"]] = sum(b["duration_seconds"] for b in scene["beats"])
     shots = bundle["storyboard"]["shots"]
     shot_ids = unique_ids(shots, "id", "storyboard")
+    shot_durations = {}
+    scene_durations = dict.fromkeys(scene_budgets, 0)
+    covered = []
+    covered_props = set()
     for shot in shots:
-        if shot["scene_id"] not in scene_ids:
+        if shot["scene_id"] not in scene_budgets:
             raise ValueError(f"{shot['id']}: unknown scene")
+        for beat_id in shot["beat_ids"]:
+            if beat_scene.get(beat_id) != shot["scene_id"]:
+                raise ValueError(f"{shot['id']}: beat outside scene")
+            covered.append(beat_id)
+        allowed_props = set().union(*(beat_props[bid] for bid in shot["beat_ids"]))
+        if not set(shot["prop_ids"]) <= allowed_props:
+            raise ValueError(f"{shot['id']}: prop outside beats")
+        covered_props.update((bid, pid) for bid in shot["beat_ids"] for pid in shot["prop_ids"] if pid in beat_props[bid])
+        registered_images.update(f["image_uri"] for f in shot["keyframes"] if "image_uri" in f)
+        if {f["moment"] for f in shot["keyframes"]} != {"start", "end"}:
+            raise ValueError(f"{shot['id']}: start and end keyframes required")
+        shot_durations[shot["id"]] = shot["duration_seconds"]
+        scene_durations[shot["scene_id"]] += shot["duration_seconds"]
+    if any((bid, pid) not in covered_props for bid, ids in beat_props.items() for pid in ids):
+        raise ValueError("storyboard: beat props must be covered")
+    if [key for key, _ in groupby(covered)] != beat_order:
+        raise ValueError("storyboard: beats must be covered in story order")
+    if not math.isclose(sum(scene_budgets.values()), story["target_duration_seconds"]):
+        raise ValueError("story: target duration mismatch")
+    for scene_id, budget in scene_budgets.items():
+        if not math.isclose(budget, scene_durations[scene_id]):
+            raise ValueError(f"{scene_id}: beat and shot duration mismatch")
     if unique_ids(bundle["direction"]["shots"], "shot_id", "direction") != shot_ids:
         raise ValueError("direction: shot IDs must match storyboard order")
-    jobs = bundle["generation"]["jobs"]
-    if unique_ids(jobs, "shot_id", "generation") != shot_ids:
-        raise ValueError("generation: shot IDs must match storyboard order")
-    for shot, job in zip(shots, jobs):
-        if shot["duration_seconds"] != job["duration_seconds"]:
-            raise ValueError(f"{shot['id']}: duration mismatch")
-        if job["aspect_ratio"] != project["aspect_ratio"]:
-            raise ValueError(f"{shot['id']}: aspect ratio mismatch")
-        if (job["mode"] == "image_to_video") != ("reference_image" in job):
-            raise ValueError(f"{shot['id']}: reference image must match generation mode")
+    scenes_by_id = {scene["id"]: scene for scene in scenes}
+    for shot, directed in zip(shots, bundle["direction"]["shots"]):
+        states = directed["blocking"]["prop_states"]
+        if set(unique_ids(states, "prop_id", "prop states")) != set(shot["prop_ids"]):
+            raise ValueError(f"{shot['id']}: prop states must match shot props")
+        for state in states:
+            if "holder_id" in state and state["holder_id"] not in scenes_by_id[shot["scene_id"]]["character_ids"]:
+                raise ValueError(f"{shot['id']}: unknown prop holder in scene")
+    generation = bundle["generation"]
+    profile = generation["profile"]
+    jobs = generation["jobs"]
+    unique_ids(jobs, "id", "generation")
+    if [sid for job in jobs for sid in job["shot_ids"]] != shot_ids:
+        raise ValueError("generation: shot IDs must cover storyboard exactly in order")
+    for job in jobs:
+        if profile["shot_mode"] == "single_shot" and len(job["shot_ids"]) != 1:
+            raise ValueError(f"{job['id']}: profile requires one shot per job")
+        duration = sum(shot_durations[sid] for sid in job["shot_ids"])
+        if not math.isclose(job["duration_seconds"], duration):
+            raise ValueError(f"{job['id']}: duration mismatch")
+        if job["duration_seconds"] > profile["max_segment_seconds"]:
+            raise ValueError(f"{job['id']}: exceeds profile duration")
+        if job["aspect_ratio"] != project["aspect_ratio"] or job["aspect_ratio"] not in profile["aspect_ratios"]:
+            raise ValueError(f"{job['id']}: unsupported aspect ratio")
+        if job["mode"] not in profile["supported_modes"]:
+            raise ValueError(f"{job['id']}: unsupported mode")
+        if (job["mode"] == "image_to_video") != bool(job["reference_images"]):
+            raise ValueError(f"{job['id']}: reference images must match generation mode")
+        if not set(job["reference_images"]) <= registered_images:
+            raise ValueError(f"{job['id']}: unregistered reference image")
+        for index, attempt in enumerate(job["attempts"], 1):
+            if attempt["number"] != index:
+                raise ValueError(f"{job['id']}: attempts must be numbered in order")
+            if attempt["status"] == "succeeded":
+                if not attempt.get("output_uri") or "error" in attempt:
+                    raise ValueError(f"{job['id']}: success requires output_uri without error")
+                if index != len(job["attempts"]):
+                    raise ValueError(f"{job['id']}: successful attempt must be last")
+            elif not attempt.get("error") or "output_uri" in attempt:
+                raise ValueError(f"{job['id']}: failure requires error without output_uri")
 
 
 def main():

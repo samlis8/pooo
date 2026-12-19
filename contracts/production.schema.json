@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Pooo production bundle",
+  "title": "Pooo production bundle 2.0",
   "$ref": "#/$defs/bundle",
   "$defs": {
     "project": {
@@ -35,11 +35,20 @@
               "description": {
                 "type": "string",
                 "minLength": 1
+              },
+              "reference_images": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
               }
             },
             "required": [
               "id",
-              "description"
+              "description",
+              "reference_images"
             ],
             "additionalProperties": false
           },
@@ -57,11 +66,51 @@
               "description": {
                 "type": "string",
                 "minLength": 1
+              },
+              "reference_images": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
               }
             },
             "required": [
               "id",
-              "description"
+              "description",
+              "reference_images"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reference_images": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "id",
+              "description",
+              "reference_images"
             ],
             "additionalProperties": false
           },
@@ -73,7 +122,107 @@
         "aspect_ratio",
         "visual_style",
         "characters",
-        "locations"
+        "locations",
+        "props"
+      ],
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "properties": {
+        "speaker_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        }
+      },
+      "required": [
+        "speaker_id",
+        "text",
+        "tone",
+        "duration_seconds"
+      ],
+      "additionalProperties": false
+    },
+    "source_span": {
+      "type": "object",
+      "properties": {
+        "start_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "start_seconds",
+        "end_seconds",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "beat": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "emotion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "dialogue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dialogue"
+          },
+          "minItems": 0
+        },
+        "source": {
+          "$ref": "#/$defs/source_span"
+        },
+        "prop_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "emotion",
+        "duration_seconds",
+        "dialogue",
+        "prop_ids"
       ],
       "additionalProperties": false
     },
@@ -100,9 +249,16 @@
           "type": "string",
           "minLength": 1
         },
-        "action": {
+        "objective": {
           "type": "string",
           "minLength": 1
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/beat"
+          },
+          "minItems": 1
         }
       },
       "required": [
@@ -110,7 +266,36 @@
         "location_id",
         "character_ids",
         "summary",
-        "action"
+        "objective",
+        "beats"
+      ],
+      "additionalProperties": false
+    },
+    "character_arc": {
+      "type": "object",
+      "properties": {
+        "character_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "motivation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stakes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "change": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "character_id",
+        "motivation",
+        "stakes",
+        "change"
       ],
       "additionalProperties": false
     },
@@ -125,6 +310,21 @@
           "type": "string",
           "minLength": 1
         },
+        "conflict": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_duration_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "character_arcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/character_arc"
+          },
+          "minItems": 0
+        },
         "scenes": {
           "type": "array",
           "items": {
@@ -136,7 +336,35 @@
       "required": [
         "title",
         "logline",
+        "conflict",
+        "target_duration_seconds",
+        "character_arcs",
         "scenes"
+      ],
+      "additionalProperties": false
+    },
+    "keyframe": {
+      "type": "object",
+      "properties": {
+        "moment": {
+          "type": "string",
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "image_uri": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "moment",
+        "description"
       ],
       "additionalProperties": false
     },
@@ -151,20 +379,61 @@
           "type": "string",
           "minLength": 1
         },
+        "beat_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
         "action": {
           "type": "string",
           "minLength": 1
         },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start_state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "end_state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/keyframe"
+          },
+          "minItems": 2
+        },
         "duration_seconds": {
           "type": "number",
           "minimum": 0.1
+        },
+        "prop_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
         }
       },
       "required": [
         "id",
         "scene_id",
+        "beat_ids",
         "action",
-        "duration_seconds"
+        "purpose",
+        "start_state",
+        "end_state",
+        "keyframes",
+        "duration_seconds",
+        "prop_ids"
       ],
       "additionalProperties": false
     },
@@ -184,10 +453,72 @@
       ],
       "additionalProperties": false
     },
+    "blocking": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "screen_direction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "positions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prop_states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/prop_state"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "axis",
+        "screen_direction",
+        "positions",
+        "prop_states"
+      ],
+      "additionalProperties": false
+    },
+    "sound": {
+      "type": "object",
+      "properties": {
+        "ambience": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "music": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "ambience",
+        "effects",
+        "music"
+      ],
+      "additionalProperties": false
+    },
     "directed_shot": {
       "type": "object",
       "properties": {
         "shot_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intent": {
           "type": "string",
           "minLength": 1
         },
@@ -207,9 +538,19 @@
           "type": "string",
           "minLength": 1
         },
+        "focus": {
+          "type": "string",
+          "minLength": 1
+        },
         "performance": {
           "type": "string",
           "minLength": 1
+        },
+        "blocking": {
+          "$ref": "#/$defs/blocking"
+        },
+        "sound": {
+          "$ref": "#/$defs/sound"
         },
         "transition_out": {
           "type": "string",
@@ -218,11 +559,15 @@
       },
       "required": [
         "shot_id",
+        "intent",
         "framing",
         "camera_angle",
         "camera_movement",
         "lighting",
+        "focus",
         "performance",
+        "blocking",
+        "sound",
         "transition_out"
       ],
       "additionalProperties": false
@@ -243,12 +588,101 @@
       ],
       "additionalProperties": false
     },
+    "profile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_segment_seconds": {
+          "type": "number",
+          "minimum": 0.1
+        },
+        "shot_mode": {
+          "type": "string",
+          "enum": [
+            "single_shot",
+            "multi_shot"
+          ]
+        },
+        "supported_modes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "text_to_video",
+              "image_to_video"
+            ]
+          },
+          "minItems": 1
+        },
+        "aspect_ratios": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "name",
+        "max_segment_seconds",
+        "shot_mode",
+        "supported_modes",
+        "aspect_ratios"
+      ],
+      "additionalProperties": false
+    },
+    "attempt": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "succeeded",
+            "failed"
+          ]
+        },
+        "output_uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "number",
+        "status"
+      ],
+      "additionalProperties": false
+    },
     "job": {
       "type": "object",
       "properties": {
-        "shot_id": {
+        "id": {
           "type": "string",
           "minLength": 1
+        },
+        "shot_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
         },
         "mode": {
           "type": "string",
@@ -274,23 +708,40 @@
             "4:3"
           ]
         },
-        "reference_image": {
-          "type": "string",
-          "minLength": 1
+        "reference_images": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attempt"
+          },
+          "minItems": 0
         }
       },
       "required": [
-        "shot_id",
+        "id",
+        "shot_ids",
         "mode",
         "prompt",
         "duration_seconds",
-        "aspect_ratio"
+        "aspect_ratio",
+        "reference_images",
+        "attempts"
       ],
       "additionalProperties": false
     },
     "generation": {
       "type": "object",
       "properties": {
+        "profile": {
+          "$ref": "#/$defs/profile"
+        },
         "jobs": {
           "type": "array",
           "items": {
@@ -300,6 +751,7 @@
         }
       },
       "required": [
+        "profile",
         "jobs"
       ],
       "additionalProperties": false
@@ -329,6 +781,28 @@
         "storyboard",
         "direction",
         "generation"
+      ],
+      "additionalProperties": false
+    },
+    "prop_state": {
+      "type": "object",
+      "properties": {
+        "prop_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "holder_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "prop_id",
+        "state"
       ],
       "additionalProperties": false
     }

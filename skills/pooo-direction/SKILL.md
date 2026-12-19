@@ -1,12 +1,16 @@
 ---
 name: pooo-direction
-description: Direct storyboard shots with framing, camera movement, lighting, performance and transitions.
+description: Direct a storyboard with coherent staging, cinematography, performance, sound and continuity.
 ---
 
 # Direction
 
-Read `$defs.direction`, `$defs.storyboard` and `$defs.project` in ../../contracts/production.schema.json.
+Read `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
-For each shot, choose framing, camera angle, camera movement, lighting, performance and the outgoing transition. Match the project's visual style and maintain screen direction and lighting continuity across adjacent shots. Keep decisions achievable within each shot's duration.
+1. Establish the scene's action axis, character positions, entrances, exits and motivated light sources. Maintain screen direction and eyelines across cuts.
+2. For each shot, state its narrative intent, framing, camera angle and movement, lighting and focus. Use movement only when it serves the beat.
+3. Give playable performance actions and timing. Track posture and position against storyboard start/end states. Record each shot prop in `blocking.prop_states` with its state and holder ID when applicable.
+4. Record blocking, ambience, effects, music and the outgoing transition. Use "无" for absent sound or music. Carry dialogue from the story without rewriting it.
+5. Check adjacent shots for mismatched positions, lighting and actions. Flag changes that require a storyboard revision.
 
-Return a JSON object matching `$defs.direction` with one entry per storyboard shot in the same order. Reference the existing shot IDs. Use a clear value such as "cut" for the final transition.
+Return `$defs.direction` with one entry per storyboard shot in the same order.

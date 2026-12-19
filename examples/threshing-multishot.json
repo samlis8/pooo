@@ -1,0 +1,613 @@
+{
+  "project": {
+    "id": "threshing_ground",
+    "aspect_ratio": "16:9",
+    "visual_style": "1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光",
+    "characters": [
+      {
+        "id": "girl",
+        "description": "二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋",
+        "reference_images": []
+      },
+      {
+        "id": "man",
+        "description": "三十岁左右，短黑发，褪色军绿色布衫、深灰布裤、旧布鞋",
+        "reference_images": []
+      }
+    ],
+    "locations": [
+      {
+        "id": "threshing_ground",
+        "description": "黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍",
+        "reference_images": []
+      }
+    ],
+    "props": [
+      {
+        "id": "letter",
+        "description": "泛黄的纸信封，封口完整",
+        "reference_images": []
+      }
+    ]
+  },
+  "story": {
+    "title": "打谷场上的等待",
+    "logline": "正午女孩来到打谷场，等待她的男人递来一封旧信。",
+    "scenes": [
+      {
+        "id": "scene_1",
+        "location_id": "threshing_ground",
+        "character_ids": [
+          "girl"
+        ],
+        "summary": "女孩来到打谷场。",
+        "beats": [
+          {
+            "id": "beat_01",
+            "action": "正午打谷场空旷，麦秸散落。",
+            "emotion": "寂静",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": []
+          },
+          {
+            "id": "beat_02",
+            "action": "女孩沿土路走向打谷场。",
+            "emotion": "期待",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": []
+          },
+          {
+            "id": "beat_03",
+            "action": "女孩停步环顾四周。",
+            "emotion": "疑惑",
+            "duration_seconds": 3,
+            "dialogue": [],
+            "prop_ids": []
+          }
+        ],
+        "objective": "建立正午环境并引入女孩"
+      },
+      {
+        "id": "scene_2",
+        "location_id": "threshing_ground",
+        "character_ids": [
+          "girl",
+          "man"
+        ],
+        "summary": "女孩发现等待的男人。",
+        "beats": [
+          {
+            "id": "beat_04",
+            "action": "男人坐在柴垛阴影里等候。",
+            "emotion": "沉静",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": []
+          },
+          {
+            "id": "beat_05",
+            "action": "男人看见女孩后站起。",
+            "emotion": "克制",
+            "duration_seconds": 3,
+            "dialogue": [],
+            "prop_ids": []
+          },
+          {
+            "id": "beat_06",
+            "action": "女孩走向男人，两人面对面站定。",
+            "emotion": "试探",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": []
+          }
+        ],
+        "objective": "揭示等待者"
+      },
+      {
+        "id": "scene_3",
+        "location_id": "threshing_ground",
+        "character_ids": [
+          "girl",
+          "man"
+        ],
+        "summary": "男人递出旧信。",
+        "beats": [
+          {
+            "id": "beat_07",
+            "action": "男人从怀里取出泛黄的信递给女孩。",
+            "emotion": "郑重",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": [
+              "letter"
+            ]
+          },
+          {
+            "id": "beat_08",
+            "action": "女孩接信低头看，抬头时露出惊讶。",
+            "emotion": "惊讶",
+            "duration_seconds": 4,
+            "dialogue": [],
+            "prop_ids": [
+              "letter"
+            ]
+          }
+        ],
+        "objective": "用信留下悬念"
+      }
+    ],
+    "conflict": "女孩不知道男人等待她的原因，旧信改变了她的判断。",
+    "character_arcs": [
+      {
+        "character_id": "girl",
+        "motivation": "应约来到打谷场",
+        "stakes": "弄清男人为何等待",
+        "change": "从疑惑转为惊讶"
+      },
+      {
+        "character_id": "man",
+        "motivation": "把旧信交给女孩",
+        "stakes": "完成托付",
+        "change": "从等待转为交付"
+      }
+    ],
+    "target_duration_seconds": 30
+  },
+  "storyboard": {
+    "shots": [
+      {
+        "id": "shot_01",
+        "scene_id": "scene_1",
+        "beat_ids": [
+          "beat_01"
+        ],
+        "action": "正午打谷场空旷，麦秸散落。",
+        "purpose": "建立环境",
+        "start_state": "空旷打谷场",
+        "end_state": "麦秸随风微动",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "空旷打谷场"
+          },
+          {
+            "moment": "end",
+            "description": "麦秸随风微动"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_02",
+        "scene_id": "scene_1",
+        "beat_ids": [
+          "beat_02"
+        ],
+        "action": "女孩沿土路走向打谷场。",
+        "purpose": "引入女孩",
+        "start_state": "女孩在土路上",
+        "end_state": "女孩走到场边",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "女孩在土路上"
+          },
+          {
+            "moment": "end",
+            "description": "女孩走到场边"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_03",
+        "scene_id": "scene_1",
+        "beat_ids": [
+          "beat_03"
+        ],
+        "action": "女孩停步环顾四周。",
+        "purpose": "引导寻找视线",
+        "start_state": "女孩走到场边",
+        "end_state": "女孩望向柴垛",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "女孩走到场边"
+          },
+          {
+            "moment": "end",
+            "description": "女孩望向柴垛"
+          }
+        ],
+        "duration_seconds": 3,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_04",
+        "scene_id": "scene_2",
+        "beat_ids": [
+          "beat_04"
+        ],
+        "action": "男人坐在柴垛阴影里等候。",
+        "purpose": "揭示等待者",
+        "start_state": "男人坐在柴垛旁",
+        "end_state": "男人望向土路",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "男人坐在柴垛旁"
+          },
+          {
+            "moment": "end",
+            "description": "男人望向土路"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_05",
+        "scene_id": "scene_2",
+        "beat_ids": [
+          "beat_05"
+        ],
+        "action": "男人看见女孩后站起。",
+        "purpose": "确认等待对象",
+        "start_state": "男人坐着",
+        "end_state": "男人站定",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "男人坐着"
+          },
+          {
+            "moment": "end",
+            "description": "男人站定"
+          }
+        ],
+        "duration_seconds": 3,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_06",
+        "scene_id": "scene_2",
+        "beat_ids": [
+          "beat_06"
+        ],
+        "action": "女孩走向男人，两人面对面站定。",
+        "purpose": "建立两人关系",
+        "start_state": "女孩在场边，男人在柴垛旁",
+        "end_state": "两人在柴垛旁对视",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "女孩在场边，男人在柴垛旁"
+          },
+          {
+            "moment": "end",
+            "description": "两人在柴垛旁对视"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": []
+      },
+      {
+        "id": "shot_07",
+        "scene_id": "scene_3",
+        "beat_ids": [
+          "beat_07"
+        ],
+        "action": "男人从怀里取出泛黄的信递给女孩。",
+        "purpose": "引出信件",
+        "start_state": "两人对视，信在男人怀里",
+        "end_state": "信递到女孩面前",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "两人对视，信在男人怀里"
+          },
+          {
+            "moment": "end",
+            "description": "信递到女孩面前"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": [
+          "letter"
+        ]
+      },
+      {
+        "id": "shot_08",
+        "scene_id": "scene_3",
+        "beat_ids": [
+          "beat_08"
+        ],
+        "action": "女孩接信低头看，抬头时露出惊讶。",
+        "purpose": "留下悬念",
+        "start_state": "信在男人手中",
+        "end_state": "信在女孩手中，女孩抬头",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "信在男人手中"
+          },
+          {
+            "moment": "end",
+            "description": "信在女孩手中，女孩抬头"
+          }
+        ],
+        "duration_seconds": 4,
+        "prop_ids": [
+          "letter"
+        ]
+      }
+    ]
+  },
+  "direction": {
+    "shots": [
+      {
+        "shot_id": "shot_01",
+        "intent": "建立环境",
+        "framing": "大远景",
+        "camera_angle": "平视",
+        "camera_movement": "缓慢横摇",
+        "lighting": "烈日短影",
+        "focus": "场地布局",
+        "performance": "无人物，麦秸微动",
+        "blocking": {
+          "axis": "以土路至柴垛为行动轴",
+          "screen_direction": "土路在左，柴垛在右",
+          "positions": "空场，柴垛位于右侧",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "麦秸摩擦"
+          ],
+          "music": "无"
+        },
+        "transition_out": "切"
+      },
+      {
+        "shot_id": "shot_02",
+        "intent": "引入女孩",
+        "framing": "中远景",
+        "camera_angle": "女孩侧后方平视",
+        "camera_movement": "缓慢侧向跟拍",
+        "lighting": "自然顶光勾勒辫子",
+        "focus": "女孩",
+        "performance": "女孩自然行走",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "从左向右",
+          "positions": "女孩沿土路进入",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "布鞋踩土"
+          ],
+          "music": "无"
+        },
+        "transition_out": "切"
+      },
+      {
+        "shot_id": "shot_03",
+        "intent": "引导寻找视线",
+        "framing": "中景",
+        "camera_angle": "女孩侧前方平视",
+        "camera_movement": "缓慢推进",
+        "lighting": "阳光照亮面部",
+        "focus": "女孩眼神",
+        "performance": "停步，微眯眼望向柴垛",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "视线向右",
+          "positions": "女孩在场边",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "脚步停止"
+          ],
+          "music": "无"
+        },
+        "transition_out": "视线衔接切"
+      },
+      {
+        "shot_id": "shot_04",
+        "intent": "揭示等待者",
+        "framing": "中景",
+        "camera_angle": "沿女孩视线平视柴垛",
+        "camera_movement": "固定",
+        "lighting": "柴垛阴影与亮场对比",
+        "focus": "男人",
+        "performance": "坐着望向土路",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "男人看向左",
+          "positions": "男人坐在右侧柴垛旁",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [],
+          "music": "无"
+        },
+        "transition_out": "切"
+      },
+      {
+        "shot_id": "shot_05",
+        "intent": "确认等待对象",
+        "framing": "中近景",
+        "camera_angle": "男人侧前方平视",
+        "camera_movement": "轻微推进",
+        "lighting": "阴影内自然反光",
+        "focus": "男人眼神",
+        "performance": "抬眼后缓缓站起",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "看向左",
+          "positions": "男人在柴垛旁站起",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "布衫摩擦"
+          ],
+          "music": "无"
+        },
+        "transition_out": "切"
+      },
+      {
+        "shot_id": "shot_06",
+        "intent": "建立两人关系",
+        "framing": "双人中景",
+        "camera_angle": "行动轴同侧平视",
+        "camera_movement": "侧向跟拍",
+        "lighting": "明暗交界自然光",
+        "focus": "两人",
+        "performance": "女孩放慢脚步，男人站定",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "女孩左向右",
+          "positions": "女孩从左侧接近右侧男人",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "脚步声"
+          ],
+          "music": "无"
+        },
+        "transition_out": "切"
+      },
+      {
+        "shot_id": "shot_07",
+        "intent": "引出信件",
+        "framing": "手部特写",
+        "camera_angle": "略俯拍",
+        "camera_movement": "固定",
+        "lighting": "侧光照亮信封",
+        "focus": "信封",
+        "performance": "男人缓缓递出信",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "男人从右向左递信",
+          "positions": "男人右侧，女孩左侧",
+          "prop_states": [
+            {
+              "prop_id": "letter",
+              "holder_id": "man",
+              "state": "递向女孩"
+            }
+          ]
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "纸张摩擦"
+          ],
+          "music": "无"
+        },
+        "transition_out": "动作衔接切"
+      },
+      {
+        "shot_id": "shot_08",
+        "intent": "留下悬念",
+        "framing": "面部近景",
+        "camera_angle": "女孩侧前方平视",
+        "camera_movement": "缓慢推进",
+        "lighting": "黄土暖色反光",
+        "focus": "女孩面部",
+        "performance": "接信低头，抬头时眼神惊讶",
+        "blocking": {
+          "axis": "沿土路至柴垛",
+          "screen_direction": "女孩视线先下后右",
+          "positions": "女孩在左侧，信在手中",
+          "prop_states": [
+            {
+              "prop_id": "letter",
+              "holder_id": "girl",
+              "state": "握在手中"
+            }
+          ]
+        },
+        "sound": {
+          "ambience": "正午微风与远处蝉声",
+          "effects": [
+            "纸张轻响"
+          ],
+          "music": "无"
+        },
+        "transition_out": "切至黑场"
+      }
+    ]
+  },
+  "generation": {
+    "profile": {
+      "name": "illustrative-multi-shot",
+      "max_segment_seconds": 15,
+      "shot_mode": "multi_shot",
+      "supported_modes": [
+        "text_to_video",
+        "image_to_video"
+      ],
+      "aspect_ratios": [
+        "16:9"
+      ]
+    },
+    "jobs": [
+      {
+        "id": "segment_01",
+        "shot_ids": [
+          "shot_01",
+          "shot_02",
+          "shot_03"
+        ],
+        "mode": "text_to_video",
+        "prompt": "按顺序硬切以下镜头，保持人物服装和场地布局一致。\n0秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。正午打谷场空旷，麦秸散落。 大远景，平视，缓慢横摇。烈日短影。无人物，麦秸微动。空场，柴垛位于右侧。\n4秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋。女孩沿土路走向打谷场。 中远景，女孩侧后方平视，缓慢侧向跟拍。自然顶光勾勒辫子。女孩自然行走。女孩沿土路进入。\n8秒起，持续3秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋。女孩停步环顾四周。 中景，女孩侧前方平视，缓慢推进。阳光照亮面部。停步，微眯眼望向柴垛。女孩在场边。",
+        "duration_seconds": 11,
+        "aspect_ratio": "16:9",
+        "reference_images": [],
+        "attempts": []
+      },
+      {
+        "id": "segment_02",
+        "shot_ids": [
+          "shot_04",
+          "shot_05",
+          "shot_06"
+        ],
+        "mode": "text_to_video",
+        "prompt": "按顺序硬切以下镜头，保持人物服装和场地布局一致。\n0秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。三十岁左右，短黑发，褪色军绿色布衫、深灰布裤、旧布鞋。男人坐在柴垛阴影里等候。 中景，沿女孩视线平视柴垛，固定。柴垛阴影与亮场对比。坐着望向土路。男人坐在右侧柴垛旁。\n4秒起，持续3秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。三十岁左右，短黑发，褪色军绿色布衫、深灰布裤、旧布鞋。男人看见女孩后站起。 中近景，男人侧前方平视，轻微推进。阴影内自然反光。抬眼后缓缓站起。男人在柴垛旁站起。\n7秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋。三十岁左右，短黑发，褪色军绿色布衫、深灰布裤、旧布鞋。女孩走向男人，两人面对面站定。 双人中景，行动轴同侧平视，侧向跟拍。明暗交界自然光。女孩放慢脚步，男人站定。女孩从左侧接近右侧男人。",
+        "duration_seconds": 11,
+        "aspect_ratio": "16:9",
+        "reference_images": [],
+        "attempts": []
+      },
+      {
+        "id": "segment_03",
+        "shot_ids": [
+          "shot_07",
+          "shot_08"
+        ],
+        "mode": "text_to_video",
+        "prompt": "按顺序硬切以下镜头，保持人物服装和场地布局一致。\n0秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋。三十岁左右，短黑发，褪色军绿色布衫、深灰布裤、旧布鞋。泛黄的纸信封，封口完整。男人从怀里取出泛黄的信递给女孩。 手部特写，略俯拍，固定。侧光照亮信封。男人缓缓递出信。男人右侧，女孩左侧。\n4秒起，持续4秒：1970年代中国乡村电影感，35毫米胶片颗粒，暖黄土色，自然光。黄土打谷场，散落麦秸，场边柴垛和木制农具，土路通向土墙村舍。二十岁左右，黑色双辫，浅蓝碎花布衫、深蓝布裤、黑色布鞋。泛黄的纸信封，封口完整。女孩接信低头看，抬头时露出惊讶。 面部近景，女孩侧前方平视，缓慢推进。黄土暖色反光。接信低头，抬头时眼神惊讶。女孩在左侧，信在手中。",
+        "duration_seconds": 8,
+        "aspect_ratio": "16:9",
+        "reference_images": [],
+        "attempts": []
+      }
+    ]
+  }
+}

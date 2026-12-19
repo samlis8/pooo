@@ -1,12 +1,16 @@
 ---
 name: pooo-generation
-description: Convert directed shots into provider-neutral video generation jobs.
+description: Prepare model-constrained video generation jobs, reference inputs and retry records from directed shots.
 ---
 
 # Generation
 
-Read `$defs.generation`, `$defs.direction`, `$defs.storyboard` and `$defs.project` in ../../contracts/production.schema.json.
+Read `$defs.generation`, `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
-Produce one job per shot, in order. Combine the shot action, direction, character and location descriptions, and visual style into a self-contained prompt. Use the shot duration and project aspect ratio. For image-to-video, include the supplied reference image location and set `mode` to `image_to_video`. Otherwise use `text_to_video` and omit `reference_image`.
+1. Establish a generation profile with supported modes, aspect ratios, maximum segment duration and single-shot or multi-shot capability. Use documented model limits when known; label an assumed profile as illustrative.
+2. Plan jobs in editorial order. A single-shot profile permits one shot per job. A multi-shot profile may group consecutive shots within the limit. If a shot exceeds the limit, return to storyboard for a split.
+3. Build self-contained prompts from action, scene, character and prop descriptions, direction, continuity and keyframes. For multi-shot jobs include ordered actions and cut times. Keep editing and sound instructions available for post-production.
+4. Use image-to-video only with supplied reference image locations. Use reference images registered in project assets or keyframes. Do not invent asset paths. For text-to-video, leave reference images empty.
+5. Assign stable job IDs. Initially set attempts to an empty array. Record actual failures with a numbered failed attempt and error; record success with an output URI. Retry the affected job with the next attempt number and revised prompt or references as needed. A success must be the last attempt.
 
-Return JSON matching `$defs.generation`. This skill prepares jobs. Execute them only if an appropriate provider tool is available and the user has authorized generation costs. Check provider limits before submission and report actual results separately.
+Return `$defs.generation`. This skill prepares and records jobs. Provider submission, polling, media inspection and editing require external tools and authorization for generation costs. Do not report unexecuted jobs as generated videos.
