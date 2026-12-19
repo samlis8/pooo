@@ -40,3 +40,28 @@ python3 -m unittest discover -s tests -v
 ## 生成边界
 
 当前提供生成计划与记录格式，尚未接入视频模型。实际提交、轮询、重试执行、视频质量检查和音视频剪辑需要外部工具。重试记录应反映真实结果；首次计划的 `attempts` 为空。多镜头提示词及切点仍需针对具体模型适配。参考图和关键帧描述不会自动生成图片。
+
+## 模型参数适配
+
+默认提供 MiniMax H3 官方 V2 和火山方舟 Seedance 2.0 两个适配器。适配器只生成请求预览，不发送网络请求，也不读取密钥。
+
+```bash
+# 默认预览两个模型
+python3 tools/adapters.py examples/threshing.json --job job_02
+
+# 只预览一个模型
+python3 tools/adapters.py examples/threshing.json --job job_02 --model minimax-h3
+python3 tools/adapters.py examples/threshing.json --job job_02 --model seedance
+```
+
+输出包含请求地址、JSON 请求体、查询地址模板及环境变量名称。H3 使用 `MiniMax-H3`、768P，密钥变量名为 `MINIMAX_API_KEY`。Seedance 使用 `doubao-seedance-2-0-260128`、720p，密钥变量名为 `ARK_API_KEY`。这些变量名仅供后续执行器使用。
+
+两个默认配置均接受 4–15 秒整数时长。短于 4 秒的示例镜头需重新规划生成段或在剪辑时裁切，适配器不会自动修改时长。图生视频需在任务中提供已登记的 HTTP(S) 参考图地址，并明确 `image_role`。
+
+- `first_frame` 对应一张首帧图
+- `first_last_frame` 对应依次排列的首帧和尾帧
+- `reference_image` 对应 1–9 张参考图
+
+H3 首尾帧模式的画幅由输入图决定，预览使用 `adaptive`。参考图的实际尺寸、文件大小、可访问性和内容需要在提交前检查。多镜头切点仍需成片验收。
+
+官方文档 [MiniMax 创建视频任务](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md)、[火山方舟创建视频任务](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh)。

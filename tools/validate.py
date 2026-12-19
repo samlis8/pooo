@@ -158,6 +158,11 @@ def validate_bundle(bundle):
             raise ValueError(f"{job['id']}: unsupported mode")
         if (job["mode"] == "image_to_video") != bool(job["reference_images"]):
             raise ValueError(f"{job['id']}: reference images must match generation mode")
+        if "image_role" in job:
+            counts = {"first_frame": (1, 1), "first_last_frame": (2, 2), "reference_image": (1, 9)}
+            low, high = counts[job["image_role"]]
+            if job["mode"] != "image_to_video" or not low <= len(job["reference_images"]) <= high:
+                raise ValueError(f"{job['id']}: image_role does not match images")
         if not set(job["reference_images"]) <= registered_images:
             raise ValueError(f"{job['id']}: unregistered reference image")
         for index, attempt in enumerate(job["attempts"], 1):

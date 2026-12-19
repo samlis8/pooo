@@ -722,6 +722,14 @@
             "$ref": "#/$defs/attempt"
           },
           "minItems": 0
+        },
+        "image_role": {
+          "type": "string",
+          "enum": [
+            "first_frame",
+            "first_last_frame",
+            "reference_image"
+          ]
         }
       },
       "required": [
