@@ -5,8 +5,10 @@ import math
 from pathlib import Path
 
 if __package__:
+    from .story_timing import derive_timing
     from .validate import SCHEMA, validate_shape, validate_story_links
 else:
+    from story_timing import derive_timing
     from validate import SCHEMA, validate_shape, validate_story_links
 
 
@@ -30,11 +32,13 @@ def check_actions(beats, actions):
         beat["actions"] = intervals
 
 
-def review(project, story, draft=None, *, actions=None):
+def review(project, story, draft=None, *, actions=None, timeline=None):
     schema = json.loads(SCHEMA.read_text())
     for section, value in (("project", project), ("story", story)):
         validate_shape(value, schema["$defs"][section], schema)
     validate_story_links(project, story)
+    if timeline is not None:
+        derive_timing(story, timeline)
 
     scenes, beats = [], []
     highest_rate = None
@@ -99,15 +103,29 @@ def main():
     parser.add_argument("project", type=Path)
     parser.add_argument("story", type=Path)
     parser.add_argument("--draft", type=Path, help="Compare with a previously checked story draft")
-    parser.add_argument("--actions", type=Path, help="Per-beat named actions timed outside dialogue")
+    timing = parser.add_mutually_exclusive_group()
+    timing.add_argument("--timeline", type=Path, help="Check concurrent action groups and locations")
+    parser.add_argument("--derive", type=Path, help="Write a new timed story from --timeline")
+    timing.add_argument("--actions", type=Path, help="Per-beat named actions timed outside dialogue")
     args = parser.parse_args()
+    if args.derive and not args.timeline:
+        parser.error("--derive requires --timeline")
     try:
         draft = json.loads(args.draft.read_text()) if args.draft else None
         actions = json.loads(args.actions.read_text()) if args.actions else None
         if args.actions and actions is None:
             raise ValueError("expected action plan object")
-        report = review(json.loads(args.project.read_text()), json.loads(args.story.read_text()),
-                        draft, actions=actions)
+        story = json.loads(args.story.read_text())
+        timeline = json.loads(args.timeline.read_text()) if args.timeline else None
+        if args.timeline and not isinstance(timeline, dict):
+            raise ValueError("expected timeline object")
+        if args.derive:
+            story = derive_timing(story, timeline)
+        report = review(json.loads(args.project.read_text()), story, draft, actions=actions,
+                        timeline=None if args.derive else timeline)
+        if args.derive:
+            with args.derive.open("x", encoding="utf-8") as output:
+                output.write(json.dumps(story, ensure_ascii=False, indent=2) + "\n")
     except (OSError, ValueError) as error:
         parser.exit(1, f"Invalid story input: {error}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
