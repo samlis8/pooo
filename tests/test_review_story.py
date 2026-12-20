@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.review_story import review
+from tools.review_story import check_full_extract, review
 
 
 class StoryReviewTests(unittest.TestCase):
@@ -112,3 +112,26 @@ class StoryReviewTests(unittest.TestCase):
         self.beats[0]["prop_ids"] = ["missing"]
         with self.assertRaisesRegex(ValueError, "unknown prop"):
             review(self.project, self.story)
+
+    def test_full_extract_is_opt_in_and_checks_source_clock(self):
+        a, b = self.beats
+        a["source"] = dict(start_seconds=0, end_seconds=4, evidence="walk")
+        b["source"] = dict(start_seconds=4, end_seconds=7, evidence="look")
+        check_full_extract(self.story, 7)
+        with self.assertRaisesRegex(ValueError, "novel references"):
+            check_full_extract(dict(self.story, novel_source={"mode": "faithful"}), 7)
+        for duration in (6, 8, 0, float("nan")):
+            with self.assertRaises(ValueError):
+                check_full_extract(self.story, duration)
+        for start in (3.9, 4.1):
+            b["source"]["start_seconds"] = start
+            with self.assertRaisesRegex(ValueError, "gap or overlap"):
+                check_full_extract(self.story, 7)
+        b["source"]["start_seconds"] = 4
+        a["source"]["end_seconds"] = 0.25
+        review(self.project, self.story)  # retimed adaptation can cite a shorter excerpt
+        with self.assertRaisesRegex(ValueError, "duration differs"):
+            check_full_extract(self.story, 7)
+        del a["source"]
+        with self.assertRaisesRegex(ValueError, "evidence required"):
+            check_full_extract(self.story, 7)

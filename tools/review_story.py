@@ -129,6 +129,28 @@ def source_review(project, story, text, timeline):
     return rows
 
 
+def check_full_extract(story, duration):
+    """Only for a verified, continuous, unretimed source starting at zero."""
+    if "novel_source" in story:
+        raise ValueError("full video extraction cannot use novel references")
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("expected positive source duration")
+    cursor = 0
+    for scene in story["scenes"]:
+        for beat in scene["beats"]:
+            span = beat.get("source")
+            if not span or not span["evidence"].strip():
+                raise ValueError(f"{beat['id']}: source evidence required")
+            start, end = span["start_seconds"], span["end_seconds"]
+            if not math.isclose(start, cursor, abs_tol=1e-9):
+                raise ValueError(f"{beat['id']}: source gap or overlap")
+            if not math.isclose(end - start, beat["duration_seconds"], abs_tol=1e-9):
+                raise ValueError(f"{beat['id']}: duration differs from source")
+            cursor = end
+    if not math.isclose(cursor, duration, abs_tol=1e-9):
+        raise ValueError("incomplete or excessive source coverage")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
@@ -140,7 +162,11 @@ def main():
     timing.add_argument("--actions", type=Path, help="Per-beat named actions timed outside dialogue")
     parser.add_argument("--readings", type=Path, help="Per-line phrase and pause timings")
     parser.add_argument("--source", type=Path, help="Compare with one heading-free novel excerpt")
+    timing.add_argument("--extract-duration", type=float, metavar="SECONDS",
+                        help="Check unretimed full video coverage against measured length")
     args = parser.parse_args()
+    if args.extract_duration is not None and (args.source or args.draft):
+        parser.error("full extraction cannot use novel text or draft comparison")
     if args.readings and not args.timeline:
         parser.error("--readings requires --timeline")
     if args.derive and not args.timeline:
@@ -164,6 +190,8 @@ def main():
         project = json.loads(args.project.read_text())
         report = review(project, story, draft, actions=actions,
                         timeline=None if args.derive or args.readings else timeline)
+        if args.extract_duration is not None:
+            check_full_extract(story, args.extract_duration)
         if args.source:
             report["source_review"] = source_review(project, story, args.source.read_text(), timeline)
         if args.derive:
