@@ -109,17 +109,11 @@ def validate_source_timing(storyboard, require_confirmed=False):
         raise ValueError("extract storyboard: source frames must cover entire video")
 
 
-def validate_bundle(bundle, *, require_image_roles=False):
-    schema = json.loads(SCHEMA.read_text())
-    validate_shape(bundle, schema, schema)
-    validate_source_timing(bundle["storyboard"])
-    project = bundle["project"]
+def validate_story_links(project, story):
+    """Check cross-references and budgets after shape validation."""
     characters = set(unique_ids(project["characters"], "id", "characters"))
     locations = set(unique_ids(project["locations"], "id", "locations"))
     props = set(unique_ids(project["props"], "id", "props"))
-    registered_images = {image for asset in project["characters"] + project["locations"] + project["props"]
-                         for image in asset["reference_images"]}
-    story = bundle["story"]
     arc_ids = unique_ids(story["character_arcs"], "character_id", "character arcs")
     if not set(arc_ids) <= characters:
         raise ValueError("character arcs: unknown character")
@@ -143,7 +137,8 @@ def validate_bundle(bundle, *, require_image_roles=False):
             if not beat_props[beat["id"]] <= props:
                 raise ValueError(f"{beat['id']}: unknown prop")
             beat_order.append(beat["id"])
-            if sum(line["duration_seconds"] for line in beat["dialogue"]) > beat["duration_seconds"]:
+            spoken = sum(line["duration_seconds"] for line in beat["dialogue"])
+            if spoken - beat["duration_seconds"] > 1e-9:
                 raise ValueError(f"{beat['id']}: dialogue exceeds beat duration")
             if "source" in beat and beat["source"]["end_seconds"] <= beat["source"]["start_seconds"]:
                 raise ValueError(f"{beat['id']}: invalid source time span")
@@ -151,6 +146,21 @@ def validate_bundle(bundle, *, require_image_roles=False):
                 if line["speaker_id"] not in scene["character_ids"]:
                     raise ValueError(f"{beat['id']}: unknown speaker in scene")
         scene_budgets[scene["id"]] = sum(b["duration_seconds"] for b in scene["beats"])
+    if not math.isclose(sum(scene_budgets.values()), story["target_duration_seconds"]):
+        raise ValueError("story: target duration mismatch")
+    return beat_scene, beat_props, beat_order, scene_budgets
+
+
+def validate_bundle(bundle, *, require_image_roles=False):
+    schema = json.loads(SCHEMA.read_text())
+    validate_shape(bundle, schema, schema)
+    validate_source_timing(bundle["storyboard"])
+    project = bundle["project"]
+    story = bundle["story"]
+    beat_scene, beat_props, beat_order, scene_budgets = validate_story_links(project, story)
+    scenes = story["scenes"]
+    registered_images = {image for asset in project["characters"] + project["locations"] + project["props"]
+                         for image in asset["reference_images"]}
     shots = bundle["storyboard"]["shots"]
     shot_ids = unique_ids(shots, "id", "storyboard")
     shot_durations = {}
@@ -180,8 +190,6 @@ def validate_bundle(bundle, *, require_image_roles=False):
         raise ValueError("storyboard: beat props must be covered")
     if [key for key, _ in groupby(covered)] != beat_order:
         raise ValueError("storyboard: beats must be covered in story order")
-    if not math.isclose(sum(scene_budgets.values()), story["target_duration_seconds"]):
-        raise ValueError("story: target duration mismatch")
     for scene_id, budget in scene_budgets.items():
         if not math.isclose(budget, scene_durations[scene_id]):
             raise ValueError(f"{scene_id}: beat and shot duration mismatch")

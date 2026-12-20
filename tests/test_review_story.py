@@ -1,0 +1,82 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from tools.review_story import review
+
+
+class StoryReviewTests(unittest.TestCase):
+    def setUp(self):
+        path = Path(__file__).resolve().parents[1] / "examples" / "lantern.json"
+        bundle = json.loads(path.read_text())
+        self.project = bundle["project"]
+        self.story = bundle["story"]
+        self.beats = self.story["scenes"][0]["beats"]
+
+    def test_silent_action_and_fractional_exchange(self):
+        self.beats[1]["dialogue"] = [
+            dict(speaker_id="mei", text="谁？", tone="低声", duration_seconds=1.5),
+            dict(speaker_id="mei", text="有人吗？", tone="大声", duration_seconds=1.5),
+        ]
+        report = review(self.project, self.story)
+        self.assertEqual(report["highest_text_rate"]["text"], "有人吗？")
+        self.assertEqual(report["highest_text_rate"]["characters_per_second"], 2)
+        self.assertEqual(report["duration"], 7)
+        self.assertEqual(report["speech"], 3)
+        self.assertEqual(report["scenes"][0]["non_speech"], 4)
+        first, second = report["beats"]
+        self.assertEqual((first["start"], first["end"], first["non_speech"]), (0, 4, 4))
+        self.assertEqual((second["start"], second["end"], second["non_speech"]), (4, 7, 0))
+        self.assertEqual(report["most_non_speech"], first["id"])
+        self.assertEqual(report["densest_dialogue"], second["id"])
+
+    def test_exact_decimal_fit_and_real_overrun(self):
+        self.beats[0]["duration_seconds"] = 0.3
+        self.story["target_duration_seconds"] = 3.3
+        self.beats[0]["dialogue"] = [
+            dict(speaker_id="mei", text="啊", tone="急", duration_seconds=t)
+            for t in (0.1, 0.2)
+        ]
+        report = review(self.project, self.story)
+        self.assertEqual(report["beats"][0]["non_speech"], 0)
+        self.beats[0]["dialogue"][1]["duration_seconds"] = 0.21
+        with self.assertRaisesRegex(ValueError, "dialogue exceeds"):
+            review(self.project, self.story)
+
+    def test_silent_drama_has_no_dialogue_hotspot(self):
+        report = review(self.project, self.story)
+        self.assertIsNone(report["densest_dialogue"])
+        self.assertIsNone(report["highest_text_rate"])
+
+    def test_compare_story_content_separately_from_timing(self):
+        draft = copy.deepcopy(self.story)
+        self.beats[0]["duration_seconds"] -= 1
+        self.story["target_duration_seconds"] -= 1
+        result = review(self.project, self.story, draft)
+        self.assertFalse(result["comparison"]["action_or_dialogue_changed"])
+        self.assertEqual(result["comparison"]["duration_delta"], -1)
+        self.beats[0]["dialogue"] = [
+            dict(speaker_id="mei", text="有人吗？", tone="低声", duration_seconds=1)
+        ]
+        self.assertTrue(review(self.project, self.story, draft)["comparison"]["action_or_dialogue_changed"])
+        self.beats[0]["dialogue"] = []
+        self.beats[0]["action"] = "梅停下脚步。"
+        self.assertTrue(review(self.project, self.story, draft)["comparison"]["action_or_dialogue_changed"])
+
+    def test_cannot_compare_different_fidelity_modes(self):
+        path = Path(__file__).resolve().parents[1] / "examples" / "threshing-novel.json"
+        bundle = json.loads(path.read_text())
+        draft = copy.deepcopy(bundle["story"])
+        draft["novel_source"]["mode"] = "adaptation"
+        with self.assertRaisesRegex(ValueError, "novel source mode"):
+            review(bundle["project"], bundle["story"], draft)
+
+    def test_story_only_validation(self):
+        self.story["target_duration_seconds"] = 8
+        with self.assertRaisesRegex(ValueError, "target duration"):
+            review(self.project, self.story)
+        self.story["target_duration_seconds"] = 7
+        self.beats[0]["prop_ids"] = ["missing"]
+        with self.assertRaisesRegex(ValueError, "unknown prop"):
+            review(self.project, self.story)
