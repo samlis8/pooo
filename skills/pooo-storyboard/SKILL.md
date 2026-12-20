@@ -7,6 +7,8 @@ description: Plan creative storyboards or reconstruct source-video cuts with fra
 
 Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
 
+For external input, follow [the input rules](../external-input.md) to prepare the story and project context.
+
 Read `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
 ## Choose a mode

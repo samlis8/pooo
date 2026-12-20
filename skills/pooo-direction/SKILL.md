@@ -7,6 +7,8 @@ description: Direct a storyboard with coherent staging, cinematography, performa
 
 Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
 
+For external input, follow [the input rules](../external-input.md) to prepare the storyboard, story and project context.
+
 Read `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
 1. Establish the scene's action axis, character positions, entrances, exits and motivated light sources. Maintain screen direction and eyelines across cuts.

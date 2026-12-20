@@ -7,6 +7,8 @@ description: Develop a short-drama story from a brief, extract observed events f
 
 Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
 
+For external story material, follow [the input rules](../external-input.md) before working on the story.
+
 Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json. Return a story object and any proposed project context changes separately. Preserve existing IDs when revising.
 
 ## Editorial approach

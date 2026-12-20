@@ -7,6 +7,8 @@ description: Prepare model-constrained video generation jobs, reference inputs a
 
 Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
 
+For external input, follow [the input rules](../external-input.md) to prepare the directed shots and related context.
+
 Read `$defs.generation`, `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
 
 1. Establish a generation profile with supported modes, aspect ratios, maximum segment duration and single-shot or multi-shot capability. Use documented model limits when known; label an assumed profile as illustrative.
