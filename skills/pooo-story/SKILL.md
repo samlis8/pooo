@@ -1,6 +1,6 @@
 ---
 name: pooo-story
-description: Develop a short-drama story from a brief, extract observed events from a video, or adapt supplied novel text into filmable scenes and beats.
+description: Write or revise the story for a short drama (AI 短剧、小说改编、短视频剧情) from a brief or novel, or extract observed events from a video. Covers story and project context through filmable beats.
 ---
 
 # Story
@@ -9,20 +9,21 @@ Read and follow [the shared output rules](../output.md) to choose the task folde
 
 For external story material, follow [the input rules](../external-input.md) before working on the story.
 
-Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json. Return a story object and any proposed project context changes separately. Preserve existing IDs when revising.
+Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json. Keep story and project context separate. Preserve existing IDs when revising. Honor explicit presentation limits throughout: for story-only prose or JSON-only requests, omit extra commentary and show only the requested content.
 
 ## Editorial approach
 
-1. Establish the requested scope, audience or format, duration and fidelity. Use the supplied material and explicit constraints. When duration is unspecified, choose a workable estimate from the events and dialogue, and briefly explain the choice. Do not assign a fixed length to every chapter or brief.
-2. Identify whose experience drives the passage, what they want, what changes or blocks them, and what the audience needs to understand. Find the causal chain and a compelling opening and stopping point within the permitted order. A quiet scene may earn its place through character or atmosphere.
-3. Select beats by their narrative contribution. Merge repeated descriptions or reactions to the same event unless the repetition changes its meaning. Keep causes, consequences and essential character or world details. Group beats into scenes by place, time and dramatic purpose; a paragraph or camera cut does not automatically create a scene.
-4. Write observable actions and playable dialogue. Turn important internal thoughts into motivated behavior or dialogue where supported. Use narration sparingly when essential information cannot be conveyed clearly through action. Register recurring characters, locations and props in project context.
-5. Budget time for speech, actions, reactions and pauses. Read lines at a natural pace and leave time for the action. Dialogue durations must fit within each beat, and beat durations must sum to `story.target_duration_seconds`. If the requested length cannot contain everything, prioritize the central story and explain what would be omitted or need more time. Recheck continuity, speaker IDs and prop references.
+Establish scope and fidelity using the relevant mode below. Respect the intended audience, platform, aspect ratio, runtime and episode boundaries. If unspecified, state a provisional viewing format and why it suits the material. Ask only for a missing decision that blocks useful work. For faithful extraction, observation and coverage take precedence over creative editing.
+
+1. **Find the story.** Identify whose experience draws us in, who acts, what they want and what they risk. Follow the pressure or discovery through a choice and its consequences where supported. When focus changes, connect the characters through a shared need, relationship or action. Record supported changes in `character_arcs` without inventing motives for a static character.
+2. **Choose the opening and ending together.** Compare plausible openings within the permitted order. Look for a distinctive action, image, contradiction or relationship that gives a new viewer a reason to stay before lengthy explanation. In a feed, make the premise legible quickly. A quiet drama can build anticipation through a small gesture. Pay off the opening or deliberately change its meaning. For a serial, let a specific unresolved consequence invite the next episode. Avoid arbitrary cliffhangers.
+3. **Select before timing.** Weigh source details for causal, visual and emotional value. Keep distinctive world details that make the stakes visible. Group scenes by place, time and purpose. At each turn, ask what the viewer now understands, feels or expects. Merge repeated information and compress detours that interrupt an urgent question. Protect pauses that let a reveal or reaction land.
+4. **Write for performance.** Give each beat an observable change. Let speakers pursue something in their own voices. Cut lines that explain visible action or restate another speaker. Use narration only for essential information the action cannot carry. For difficult crowds, transformations or simultaneous interactions, isolate the decisive action and readable reaction while preserving scale and outcome. Register recurring characters, locations and props.
+5. **Build the timeline from actions.** Separate turns that need their own reaction or decision. Start a new scene when the action moves to a different location. For each beat, estimate natural delivery with speaker changes, then add only actions and pauses that cannot overlap it. Account for silent time with a specific performance, discovery or emotional purpose. Shorten crowded exchanges before accelerating delivery. Sum the beats for runtime unless the user fixed it. If it cannot fit, explain the necessary omission or time tradeoff. Never impose a universal hook deadline, dialogue ratio, beat count or episode length.
 
 ## Create from a brief
 
-- Develop a concrete objective, obstacle and consequence from the user's premise. Build scenes in causal order, with a meaningful change in each scene.
-- Give the ending a payoff or a deliberate open question suited to the brief. Add only the worldbuilding and characters needed for the story. State material assumptions when the brief leaves them open.
+- Develop the premise into a causal sequence. Add only the worldbuilding and characters needed for this story. State material assumptions when the brief leaves them open.
 
 ## Extract from video
 
@@ -34,11 +35,12 @@ Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json
 ## Adapt a novel
 
 - Read the supplied text and identify the central events, relationships and outcomes for the requested scope. For long material, work chapter by chapter when useful and carry forward established IDs and unresolved threads. Request missing text when it is necessary to establish the plot.
-- Default to `faithful`. Compress description and combine repeated mentions while preserving core events and causality. Externalize important thoughts without inventing new events. Use `adaptation` when the user permits changes to events or order, or added connective material. Report significant departures.
+- Default to `faithful`. Preserve core events, order, causality and outcomes. Tighten dialogue, select details and externalize supported thoughts without adding events. Keep general lore distinct from an incident happening now, and speculation distinct from fact. If a stronger opening needs reordering or invention, offer it separately. Use `adaptation` when the user permits changes to events or order, or added connective material. Report significant departures.
 - Set `story.novel_source.mode` to the chosen mode. Include title and URI only when known. For each beat, set `novel_ref.kind` to `source` for a directly supported event, `adapted` for a staged or changed event based on the text, or `original` for a newly invented event in adaptation mode.
 - For source and adapted beats, record the chapter and inclusive, one-based paragraph range. Number nonempty paragraphs within each supplied chapter or excerpt, excluding headings, and state the convention. Original beats have no chapter or paragraph fields. Never invent source locations.
 
 ## Final review
 
-- Verify that the story fits the user's scope and that major turns have a clear cause. Trace the conflict and character stakes to the selected events. Check for duplicate events, excessive exposition and unsupported claims about motives or outcomes.
-- Confirm the requested duration, or label the chosen duration as an estimate. Keep story decisions at the event level for the next storyboard stage. Briefly report material omissions, uncertainties or adaptation choices when relevant.
+- Before saving a creative draft, total each scene's elapsed and spoken time and locate the first distinctive moment, first sign of stakes and decisive turn. Try removing the setup before the first distinctive moment. Restore only context needed to understand it or build anticipation. In the scene with the most unspoken time, name what fills it and trim any excess. In the densest exchange, allow the reaction to play. Recalculate after edits.
+- Check that each scene's actions fit its registered location, characters and props. Ensure the ending, logline and arcs agree on what happened and what is still unknown.
+- Check speaker, asset and source references, dialogue fit per beat and the sum against `story.target_duration_seconds`. Show the story for review. When the format permits, briefly justify the estimated runtime or confirm the requested one and flag material omissions and uncertainties outside the JSON. When approval is staged, stop here before storyboard or job planning.
