@@ -1,0 +1,17 @@
+# Output files
+
+Read this when a Pooo Skill produces results. Apply the user's explicit output location and format first. If the user asks for chat only, return the result in the conversation without writing files.
+
+## Choose the task folder
+
+1. Use the directory the user specifies. Resolve relative paths from the Pooo project root. An explicit filename without a directory can be placed in the task folder.
+2. Otherwise, reuse the task folder when the user continues the same production and its location is known from the conversation or from supplied Pooo result files. A source video or novel's folder is not automatically the task folder.
+3. For a new task, create a unique folder under `results/` in the Pooo project root. Use a short name based on the story or brief, with a local timestamp to avoid collisions, for example `results/20261220-103000-stone-village/`. Add a suffix if it already exists. If the previous task is unclear, create a new folder and tell the user where it is.
+
+## Save and reuse results
+
+- Save each completed section as UTF-8 JSON in the task folder. Use `project.json`, `story.json`, `storyboard.json`, `direction.json` and `generation.json` for their respective sections. Save project context when it is created or changed. Leave unchanged files in place.
+- Pass the same folder and the relevant completed files to the next Skill. Use the user's selected inputs and keep IDs consistent. When an upstream result changes, flag affected downstream files as needing review. Do not silently combine stale results.
+- When all five sections are available and consistent, assemble `output.json` in the same folder. Run `tools/validate.py` on the bundle when available. Do not fill missing sections with invented data. If only some stages are complete, save those sections and report what remains.
+- Avoid overwriting existing files unless the user requested an update or overwrite. If a filename is already in use, save under an unused suffix such as `story-2.json` and tell the user which file is current. Use the selected files when assembling the bundle.
+- Report the actual folder and filenames. If file writing is unavailable or blocked, return the requested content in the conversation and explain that it was not saved. Optional readable drafts such as `plot.md` are saved when requested.

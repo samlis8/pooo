@@ -22,7 +22,7 @@ Pooo 帮你把一个故事一步步整理成 AI 短剧的制作方案。从一�
 >
 > 故事是一个女孩在雨夜走进废弃车站，发现一个神秘男人正在等她。
 >
-> 想要 30 秒、16:9、悬疑电影风格。请保持人物外观、服装、场景和道具前后一致。每一步先展示结果，最后合并保存为 output.json。预览 MiniMax H3 和 Seedance 的生成参数，暂时不要调用付费视频接口。
+> 想要 30 秒、16:9、悬疑电影风格。请保持人物外观、服装、场景和道具前后一致。每一步先展示结果，最后在任务目录中合并保存为 output.json。预览 MiniMax H3 和 Seedance 的生成参数，暂时不要调用付费视频接口。
 
 助手会先整理故事，再设计镜头和画面，最后准备生成任务。这里的 30 秒是整部短片的目标时长，16:9 是横屏画幅。
 
@@ -96,7 +96,17 @@ Pooo 目前会准备制作方案和模型请求预览。真正生成视频还需
 
 如果换了对话，请把已确认的剧情、人物和场景设定，以及需要的上一步结果文件一并提供。导演阶段需要分镜和设定，生成阶段需要导演方案、分镜和设定。
 
-每一步都可以先用中文看结果。需要保存或继续传递时，可以让助手保存为 JSON。JSON 是一种方便助手和工具读取的文件格式，也可以直接在编辑器里打开查看。
+每一步都可以先用中文看结果。默认会保存 JSON 文件，供下一步继续使用。JSON 是一种方便助手和工具读取的文件格式，也可以直接在编辑器里打开查看。
+
+### 结果保存在哪里
+
+默认会在项目的 `results/` 下为每次任务创建独立文件夹。继续同一个任务时，四个 Skill 会沿用该文件夹。你也可以直接指定位置
+
+> 使用 pooo-story 改编这篇小说，保存到 results/stone-village/。接下来的分镜、导演和生成结果也放在这里。
+
+完成的阶段分别保存为 `project.json`、`story.json`、`storyboard.json`、`direction.json` 和 `generation.json`。五部分齐全后会合并为 `output.json`。只想在对话里查看时，可以说“只在对话中输出，不保存文件”。
+
+已有文件默认会保留。再次生成同名结果时，助手会使用新文件名并告知位置。详细规则见 [输出文件说明](skills/output.md)。
 
 ## 常见问题
 
@@ -135,11 +145,11 @@ Pooo 当前提供制作计划和请求预览。实际提交、等待结果、检
 
 ### 校验结果
 
-在项目文件夹中运行以下命令。校验和参数预览需要 Python 3.9 或更新版本。
+在项目文件夹中运行以下命令。校验和参数预览需要 Python 3.9 或更新版本。请将命令中的“你的任务目录”替换为实际目录名。
 
 ```bash
 python3 tools/validate.py examples/threshing.json
-python3 tools/validate.py output.json
+python3 tools/validate.py results/你的任务目录/output.json
 python3 -m unittest discover -s tests -v
 ```
 
@@ -149,7 +159,7 @@ python3 -m unittest discover -s tests -v
 
 ```bash
 python3 tools/inspect_video.py /path/to/video.mp4 > cuts.json
-python3 tools/validate.py output.json --require-confirmed
+python3 tools/validate.py results/你的任务目录/output.json --require-confirmed
 ```
 
 ### 预览模型参数
