@@ -151,17 +151,13 @@ def validate_story_links(project, story):
     return beat_scene, beat_props, beat_order, scene_budgets
 
 
-def validate_bundle(bundle, *, require_image_roles=False):
-    schema = json.loads(SCHEMA.read_text())
-    validate_shape(bundle, schema, schema)
-    validate_source_timing(bundle["storyboard"])
-    project = bundle["project"]
-    story = bundle["story"]
+def validate_board_links(project, story, storyboard):
+    """Reuse the bundle checks before direction and generation exist."""
+    validate_source_timing(storyboard)
     beat_scene, beat_props, beat_order, scene_budgets = validate_story_links(project, story)
-    scenes = story["scenes"]
     registered_images = {image for asset in project["characters"] + project["locations"] + project["props"]
                          for image in asset["reference_images"]}
-    shots = bundle["storyboard"]["shots"]
+    shots = storyboard["shots"]
     shot_ids = unique_ids(shots, "id", "storyboard")
     shot_durations = {}
     frame_images = {}
@@ -193,9 +189,20 @@ def validate_bundle(bundle, *, require_image_roles=False):
     for scene_id, budget in scene_budgets.items():
         if not math.isclose(budget, scene_durations[scene_id]):
             raise ValueError(f"{scene_id}: beat and shot duration mismatch")
+    return shot_ids, shot_durations, frame_images, registered_images
+
+
+def validate_bundle(bundle, *, require_image_roles=False):
+    schema = json.loads(SCHEMA.read_text())
+    validate_shape(bundle, schema, schema)
+    project = bundle["project"]
+    story = bundle["story"]
+    shots = bundle["storyboard"]["shots"]
+    shot_ids, shot_durations, frame_images, registered_images = validate_board_links(
+        project, story, bundle["storyboard"])
     if unique_ids(bundle["direction"]["shots"], "shot_id", "direction") != shot_ids:
         raise ValueError("direction: shot IDs must match storyboard order")
-    scenes_by_id = {scene["id"]: scene for scene in scenes}
+    scenes_by_id = {scene["id"]: scene for scene in story["scenes"]}
     for shot, directed in zip(shots, bundle["direction"]["shots"]):
         states = directed["blocking"]["prop_states"]
         if set(unique_ids(states, "prop_id", "prop states")) != set(shot["prop_ids"]):
