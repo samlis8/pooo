@@ -42,6 +42,7 @@ def review(project, story, draft=None, *, actions=None, timeline=None):
 
     scenes, beats = [], []
     highest_rate = None
+    voices = {}
     cursor = 0
     for scene in story["scenes"]:
         start = cursor
@@ -49,9 +50,12 @@ def review(project, story, draft=None, *, actions=None, timeline=None):
         for beat in scene["beats"]:
             seconds = beat["duration_seconds"]
             speech = round(sum(line["duration_seconds"] for line in beat["dialogue"]), 9)
-            for line in beat["dialogue"]:
+            for index, line in enumerate(beat["dialogue"]):
                 count = sum(c.isalnum() for c in line["text"])
                 rate = count / line["duration_seconds"]
+                voices.setdefault(line["speaker_id"], []).append(dict(
+                    beat=beat["id"], index=index, tone=line["tone"], text=line["text"],
+                    seconds=line["duration_seconds"], text_rate=round(rate, 3)))
                 if highest_rate is None or rate > highest_rate["characters_per_second"]:
                     highest_rate = dict(beat_id=beat["id"], text=line["text"],
                                         seconds=line["duration_seconds"], characters_per_second=rate)
@@ -72,6 +76,7 @@ def review(project, story, draft=None, *, actions=None, timeline=None):
                   most_non_speech=quiet["id"] if quiet["non_speech"] else None,
                   densest_dialogue=dense["id"] if dense["speech"] else None,
                   highest_text_rate=highest_rate, scenes=scenes, beats=beats)
+    report["voices"] = voices
     if draft is not None:
         validate_shape(draft, schema["$defs"]["story"], schema)
         if draft.get("novel_source", {}).get("mode") != story.get("novel_source", {}).get("mode"):
@@ -98,6 +103,32 @@ def review(project, story, draft=None, *, actions=None, timeline=None):
     return report
 
 
+def source_review(project, story, text, timeline):
+    """Show evidence for editorial comparison of one heading-free excerpt."""
+    paragraphs = [p.strip() for p in text.splitlines() if p.strip()]
+    places = {p["id"]: p["description"] for p in project["locations"]}
+    rows = []
+    chapters = set()
+    if not story.get("novel_source"):
+        raise ValueError("--source requires novel references")
+    for scene in story["scenes"]:
+        for beat in scene["beats"]:
+            ref = beat["novel_ref"]
+            evidence = {}
+            if ref["kind"] != "original":
+                chapters.add(ref["chapter"])
+                if len(chapters) > 1:
+                    raise ValueError("--source accepts one chapter or excerpt")
+                start, end = int(ref["paragraph_start"]), int(ref["paragraph_end"])
+                if not 1 <= start <= end <= len(paragraphs):
+                    raise ValueError(f"{beat['id']}: source range outside excerpt")
+                evidence = {i: paragraphs[i-1] for i in range(start, end+1)}
+            actions = [a for phase in timeline[beat["id"]] for a in phase["actions"]] if timeline else []
+            rows.append(dict(beat=beat["id"], source=evidence, place=places[scene["location_id"]],
+                             staged=beat["action"], actions=actions))
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
@@ -107,7 +138,11 @@ def main():
     timing.add_argument("--timeline", type=Path, help="Check concurrent action groups and locations")
     parser.add_argument("--derive", type=Path, help="Write a new timed story from --timeline")
     timing.add_argument("--actions", type=Path, help="Per-beat named actions timed outside dialogue")
+    parser.add_argument("--readings", type=Path, help="Per-line phrase and pause timings")
+    parser.add_argument("--source", type=Path, help="Compare with one heading-free novel excerpt")
     args = parser.parse_args()
+    if args.readings and not args.timeline:
+        parser.error("--readings requires --timeline")
     if args.derive and not args.timeline:
         parser.error("--derive requires --timeline")
     try:
@@ -119,10 +154,18 @@ def main():
         timeline = json.loads(args.timeline.read_text()) if args.timeline else None
         if args.timeline and not isinstance(timeline, dict):
             raise ValueError("expected timeline object")
-        if args.derive:
-            story = derive_timing(story, timeline)
-        report = review(json.loads(args.project.read_text()), story, draft, actions=actions,
-                        timeline=None if args.derive else timeline)
+        readings = json.loads(args.readings.read_text()) if args.readings else None
+        if args.readings and not isinstance(readings, dict):
+            raise ValueError("expected readings object")
+        if args.derive or args.readings:
+            timed = derive_timing(story, timeline, readings)
+            if args.derive:
+                story = timed
+        project = json.loads(args.project.read_text())
+        report = review(project, story, draft, actions=actions,
+                        timeline=None if args.derive or args.readings else timeline)
+        if args.source:
+            report["source_review"] = source_review(project, story, args.source.read_text(), timeline)
         if args.derive:
             with args.derive.open("x", encoding="utf-8") as output:
                 output.write(json.dumps(story, ensure_ascii=False, indent=2) + "\n")

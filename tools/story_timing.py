@@ -41,14 +41,49 @@ def beat_duration(beat, location_id, phases):
     return round(total, 9)
 
 
-def derive_timing(story, timeline):
+def time_readings(story, readings):
+    """Align spoken phrases verbatim and derive line budgets before phase timing."""
+    beats = {b["id"]: b for scene in story["scenes"] for b in scene["beats"] if b["dialogue"]}
+    if not isinstance(readings, dict) or readings.keys() != beats.keys():
+        raise ValueError("readings must match speaking beat IDs")
+    for key, beat in beats.items():
+        rows = readings[key]
+        if not isinstance(rows, list) or len(rows) != len(beat["dialogue"]):
+            raise ValueError(f"{key}: expected one reading per line")
+        for index, (line, phrases) in enumerate(zip(beat["dialogue"], rows)):
+            label = f"{key} line {index}"
+            if not isinstance(phrases, list) or not phrases:
+                raise ValueError(f"{label}: missing phrases")
+            text = ""
+            seconds = 0
+            for part in phrases:
+                if (not isinstance(part, list) or len(part) != 3
+                        or not isinstance(part[0], str) or not part[0].strip()
+                        or any(type(t) not in (int, float) or not math.isfinite(t) for t in part[1:])
+                        or part[1] <= 0 or part[2] < 0):
+                    raise ValueError(f"{label}: expected [phrase, spoken seconds, pause seconds]")
+                text += part[0]
+                seconds += part[1] + part[2]
+            if text != line["text"]:
+                raise ValueError(f"{label}: phrases differ from dialogue")
+            seconds = round(seconds, 9)
+            if not math.isclose(line.setdefault("duration_seconds", seconds), seconds, abs_tol=1e-9):
+                raise ValueError(f"{label}: reading requires {seconds}s")
+
+
+def derive_timing(story, timeline, readings=None):
     """Fill only missing durations. Treat supplied timings as locked."""
     schema = json.loads(SCHEMA.read_text())
     defs = schema["$defs"]
     defs["beat"]["required"].remove("duration_seconds")
     defs["story"]["required"].remove("target_duration_seconds")
-    validate_shape(story, defs["story"], schema)
     result = copy.deepcopy(story)
+    if readings is not None:
+        defs["dialogue"]["required"].remove("duration_seconds")
+        validate_shape(result, defs["story"], schema)
+        time_readings(result, readings)
+        defs["dialogue"]["required"].append("duration_seconds")
+    validate_shape(result, defs["story"], schema)
     ids = [b["id"] for s in result["scenes"] for b in s["beats"]]
     if not isinstance(timeline, dict) or len(ids) != len(timeline) or set(ids) != set(timeline):
         raise ValueError("timeline must match unique beat IDs")

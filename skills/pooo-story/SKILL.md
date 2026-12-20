@@ -50,7 +50,7 @@ For creative work or authorized rewrites, preserve locked events, lines and orde
 
 ### Build both versions from performance
 
-1. Write untimed events and speakable lines. Estimate each line for the speaker, language and tone, counting a pause only once. Rehearse the longest and fastest lines. Compress wording before accelerating delivery. Keep `dialogue[].duration_seconds`. Omit beat durations and the story target from the working input unless locked.
+1. Write the actions and lines first. Omit unlocked line, beat and target durations from the working input. For dialogue use the [reading pass](#reading-pass) below.
 2. Build a temporary `timeline.json` keyed by beat ID. Each value is an ordered list of phases. For each phase use the actual `location_id` from the source map, zero-based `lines` indices in this beat, and `actions` mapping each subject + observable verb to estimated seconds. Cover every line exactly once, in order. Use empty arrays or objects for absent lines or movement. Example format only:
 
 ```json
@@ -61,13 +61,30 @@ For creative work or authorized rewrites, preserve locked events, lines and orde
 ```
 
 3. One phase represents simultaneous performance. The tool takes the longer of sequential speech and the longest parallel action, then sums phases. Start a new phase only when an action must wait for a previous result. Estimate by physically playing each motion or counting necessary repetitions. Use one representative cycle for routine behavior. Put listener reactions, simultaneous group responses and visible setting under the main performance. Give an unavoidable pause its own named action. Never use a whole scene summary as an action or fill out a preselected total.
-4. For each working version run `python3 tools/review_story.py PROJECT_JSON UNTIMED_JSON --timeline TIMELINE_JSON --derive NEW_STORY_JSON` from the project root. Use fresh temporary paths. This writes a timed copy only after validation. If a location conflicts, split its events and rebuild the plan. If a locked duration cannot fit, revise scope within permission or explain the tradeoff. Keep timelines out of production JSON. If tools or writes are prohibited or unavailable, do equivalent checks in memory.
+4. For each working version run `python3 tools/review_story.py PROJECT_JSON UNTIMED_JSON --timeline TIMELINE_JSON --readings READINGS_JSON --derive NEW_STORY_JSON` from the project root. Omit --readings for silent stories. Use fresh temporary paths. This writes a timed copy only after validation. If a location conflicts, split its events and rebuild the plan. If a locked duration cannot fit, revise scope within permission or explain the tradeoff. Keep timelines out of production JSON. If tools or writes are prohibited or unavailable, do equivalent checks in memory.
+
+### Reading pass
+
+- Pick a representative utterance per recurring voice. Infer delivery from the language, physical effort, relationship and immediate intention. Prefer supplied performance evidence. Otherwise mentally play the words in context, including how numbers and names sound. Calibrate similar lines against that utterance. Change pace for a dramatic reason. Never set a global reading rate or assign a fixed penalty by age, punctuation or emotion.
+- In temporary `readings.json`, key only speaking beats by ID. List lines in order, each as breath groups of `[verbatim phrase, voiced seconds, pause after in seconds]`. Preserve spaces and punctuation exactly. Separate changes of thought, stress and real breaths. A short interjection can be one group. Use zero for no pause. Count silence once, keeping independent reactions on the action timeline. Example of structure only:
+
+```json
+{"b1":[[["Wait… ",0.5,0.3],["who called?",0.8,0]],[["Me.",0.4,0]]]}
+```
+
+- Read each exchange as a conversation. In the report's `voices`, compare each speaker's fastest, longest and most emotionally constrained deliveries with their other lines. Check for stacked clauses, hard-to-say sounds, breaths interrupting meaning, unclear replies and pauses hiding rushed phrases. Written character counts are clues only. If strained, remove redundant explanation, choose spoken syntax or split at a real turn, then replay and retime. Preserve locked words and allow room to deliver them. These are estimates unless actually recorded.
+
+### Novel location review
+
+Before drafting, keep a temporary source map of paragraph numbers, literal place cues, who acts where, and any inferred continuity. Distinguish a speaker from a person or place they describe, a threshold from either side, and a destination from an arrival. If ambiguous, preserve uncertainty or carry forward the last supported location without inventing movement.
+
+For one chapter or excerpt add `--source FILE` (UTF-8, one nonempty paragraph per line, headings removed) to each review. For multiple chapters compare the corresponding numbered text per chapter directly. Read every `source_review` row against the independent map. Check the staged verb, actor, scene description and each concurrent action against the passage, including before and after a boundary. Check that the citation covers the actual event. Restore the supported place and split where necessary. Do not move an action to save a scene. Distinguish authorized changes explicitly. Record the cue or inference and verdict per beat in scratch. The tool verifies ranges and displays evidence. The editor judges meaning.
 
 ### Revise and select
 
 - Try a competing edit under the same fidelity, scope and delivery constraints. For substantial work with authorized delegation, give a separate editor the request, source and project. Have them build their version **before** seeing draft timing or rationale, without further delegation. Otherwise rebuild the weakest passages yourself from untimed actions and lines. Do not ask the user to choose an internal draft.
 - Find the first distinctive action, stakes, decisive turn and payoff on both timelines. Try removing the lead-in. Restore only context needed for clarity or anticipation. Inspect the longest scene for stacked exposition, repeated reactions or overlapping events counted twice. Protect meaningful stillness and time to absorb the ending.
-- Run `python3 tools/review_story.py PROJECT_JSON REVISION_JSON --timeline REVISION_TIMELINE_JSON --draft DRAFT_JSON`. Explain any material change to yourself using `speech_delta` and `non_speech_delta`. Check `highest_text_rate` in context (letters and digits per second, no universal speed limit). Neither a shorter runtime nor `action_or_dialogue_changed` alone establishes improvement.
-- Choose on fidelity, clarity, performance and emotional payoff. Apply real edits to actions and dialogue, not just time numbers. Check each scene's place, cast and props, who witnessed each event, source ranges, trigger and response order, and agreement between the ending, logline and arcs. Check for location changes inside every beat, including actions without dialogue. Run the final selected files with their own `--timeline` without `--derive` to detect stale timing. The tool checks declared locations and concurrency, not the meaning of the prose.
+- Run `python3 tools/review_story.py PROJECT_JSON REVISION_JSON --timeline REVISION_TIMELINE_JSON --readings REVISION_READINGS_JSON --draft DRAFT_JSON`. Explain any material change to yourself using `speech_delta` and `non_speech_delta`. Check `highest_text_rate` in context (letters and digits per second, no universal speed limit). Neither a shorter runtime nor `action_or_dialogue_changed` alone establishes improvement.
+- Choose on fidelity, clarity, performance and emotional payoff. Apply real edits to actions and dialogue, not just time numbers. Check each scene's place, cast and props, who witnessed each event, source ranges, trigger and response order, and agreement between the ending, logline and arcs. Check for location changes inside every beat, including actions without dialogue. Run the final selected files with their own `--timeline`, applicable `--readings` and `--source` without `--derive` to detect stale timing. The tool checks declared locations and concurrency, not the meaning of the prose.
 
 Deliver only the reviewed project and story under the output rules. When format permits, show the story, estimated runtime, one concrete editing choice and material omissions or uncertainty. Keep drafts and diagnostics separate. Stop before storyboarding when staged approval is requested.

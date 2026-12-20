@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.review_story import review
+from tools.review_story import review, source_review
 from tools.story_timing import derive_timing
 
 
@@ -91,3 +91,45 @@ class StoryTimingTests(unittest.TestCase):
             self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
             self.assertEqual(output.read_bytes(), before)
             self.assertEqual(json.loads(untimed.read_text()), self.story)
+
+    def test_breath_inside_parallel_action_and_recheck(self):
+        first = self.scene["beats"][0]
+        line = first["dialogue"][0]
+        line.pop("duration_seconds")
+        line["text"] = "喂… 是我。"
+        plan = {first["id"]: [[["喂… ", 0.6, 0.4], ["是我。", 0.9, 0]], [["喂？", 1.4, 0]]]}
+        timed = derive_timing(self.story, self.timeline, plan)
+        self.assertEqual(timed["target_duration_seconds"], 5)
+        self.assertEqual(derive_timing(timed, self.timeline, plan), timed)
+        report = review(self.project, timed)
+        self.assertEqual([r["seconds"] for r in report["voices"]["mei"]], [1.9, 1.4])
+        self.assertNotIn("duration_seconds", line)
+        plan[first["id"]][0][0][2] = 0
+        with self.assertRaisesRegex(ValueError, "reading requires"):
+            derive_timing(timed, self.timeline, plan)
+
+    def test_stale_incomplete_and_invalid_readings(self):
+        key = self.scene["beats"][0]["id"]
+        for bad in [[], [["谁？", 1.1, 0]], [["喂？", 1.2, -0.1]], [["喂？", True, 0]],
+                    [["喂？", 0, 1.1]], [["喂？", 1.1, float("nan")]]]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                derive_timing(self.story, self.timeline, {key: [bad, [["喂？", 1.4, 0]]]})
+        for plan in [{}, {key: []}, {key: [], "unknown": []}]:
+            with self.assertRaises(ValueError):
+                derive_timing(self.story, self.timeline, plan)
+
+    def test_excerpt_context_range_and_original(self):
+        self.story["novel_source"] = {"mode": "adaptation"}
+        first, second = self.scene["beats"]
+        first["novel_ref"] = dict(kind="source", chapter="一", paragraph_start=2, paragraph_end=2)
+        second["novel_ref"] = dict(kind="original")
+        text = "雨停了。\n\n  她在站内谈起山顶。\n"
+        rows = source_review(self.project, self.story, text, self.timeline)
+        self.assertEqual(rows[0]["source"], {2: "她在站内谈起山顶。"})
+        self.assertIn("梅停步", rows[0]["actions"])
+        self.assertEqual(rows[1]["source"], {})
+        with self.assertRaisesRegex(ValueError, "outside"):
+            source_review(self.project, self.story, "只有一段", self.timeline)
+        second["novel_ref"] = dict(first["novel_ref"], chapter="二")
+        with self.assertRaisesRegex(ValueError, "one chapter"):
+            source_review(self.project, self.story, text, self.timeline)
