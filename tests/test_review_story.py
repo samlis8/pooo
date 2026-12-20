@@ -44,6 +44,24 @@ class StoryReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dialogue exceeds"):
             review(self.project, self.story)
 
+    def test_account_for_only_sequential_action_time(self):
+        self.beats[1]["dialogue"] = [
+            dict(speaker_id="mei", text="谁？", tone="低声", duration_seconds=3)
+        ]
+        first, second = [b["id"] for b in self.beats]
+        actions = {first: {"approach": 2.8, "recognize light": 1.2}, second: {}}
+        report = review(self.project, self.story, actions=actions)
+        self.assertEqual(report["beats"][0]["actions"], actions[first])
+        actions[second] = {"simultaneous glance": 1}
+        with self.assertRaisesRegex(ValueError, "budget"):
+            review(self.project, self.story, actions=actions)
+        for invalid in ({first: {}}, {first: {}, second: {}, "extra": {}}):
+            with self.assertRaisesRegex(ValueError, "beat IDs"):
+                review(self.project, self.story, actions=invalid)
+        for invalid in ({}, {"": 4}, {"hold": True}, {"turn": -1, "hold": 5}, {"hold": 3}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                review(self.project, self.story, actions={first: invalid, second: {}})
+
     def test_silent_drama_has_no_dialogue_hotspot(self):
         report = review(self.project, self.story)
         self.assertIsNone(report["densest_dialogue"])
@@ -56,6 +74,8 @@ class StoryReviewTests(unittest.TestCase):
         result = review(self.project, self.story, draft)
         self.assertFalse(result["comparison"]["action_or_dialogue_changed"])
         self.assertEqual(result["comparison"]["duration_delta"], -1)
+        self.assertEqual(result["comparison"]["speech_delta"], 0)
+        self.assertEqual(result["comparison"]["non_speech_delta"], -1)
         self.beats[0]["dialogue"] = [
             dict(speaker_id="mei", text="有人吗？", tone="低声", duration_seconds=1)
         ]
@@ -63,6 +83,18 @@ class StoryReviewTests(unittest.TestCase):
         self.beats[0]["dialogue"] = []
         self.beats[0]["action"] = "梅停下脚步。"
         self.assertTrue(review(self.project, self.story, draft)["comparison"]["action_or_dialogue_changed"])
+
+    def test_reject_unreliable_draft_timing(self):
+        draft = copy.deepcopy(self.story)
+        draft["target_duration_seconds"] += 10
+        with self.assertRaisesRegex(ValueError, "draft.*duration"):
+            review(self.project, self.story, draft)
+        draft["target_duration_seconds"] -= 10
+        draft["scenes"][0]["beats"][0]["dialogue"] = [
+            dict(speaker_id="mei", text="等一下", tone="急", duration_seconds=5)
+        ]
+        with self.assertRaisesRegex(ValueError, "draft.*dialogue"):
+            review(self.project, self.story, draft)
 
     def test_cannot_compare_different_fidelity_modes(self):
         path = Path(__file__).resolve().parents[1] / "examples" / "threshing-novel.json"
