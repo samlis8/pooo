@@ -62,6 +62,20 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "7000"):
             adapt(dict(self.job, prompt="字" * 7001), "minimax-h3")
 
+    def test_delivery_examples(self):
+        for name in ("lantern", "lantern-flf", "threshing-novel"):
+            bundle = json.loads((ROOT / "examples" / f"{name}.json").read_text())
+            jobs = bundle["generation"]["jobs"]
+            for job in jobs:
+                for model in ("minimax-h3", "seedance"):
+                    with self.subTest(name=name, job=job["id"], model=model):
+                        self.assertEqual(adapt(job, model)["body"]["duration"], job["duration_seconds"])
+            if name == "lantern-flf":
+                first, second = jobs
+                self.assertEqual(first["reference_images"][-1], second["reference_images"][0])
+                left, right = bundle["storyboard"]["shots"]
+                self.assertEqual(left["end_state"], right["start_state"])
+
     def test_cli_defaults_and_errors(self):
         result = subprocess.run([sys.executable, "tools/adapters.py", "examples/threshing.json",
                                  "--job", "job_02"], cwd=ROOT, capture_output=True, text=True)

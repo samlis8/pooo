@@ -109,7 +109,7 @@ def validate_source_timing(storyboard, require_confirmed=False):
         raise ValueError("extract storyboard: source frames must cover entire video")
 
 
-def validate_bundle(bundle):
+def validate_bundle(bundle, *, require_image_roles=False):
     schema = json.loads(SCHEMA.read_text())
     validate_shape(bundle, schema, schema)
     validate_source_timing(bundle["storyboard"])
@@ -154,6 +154,7 @@ def validate_bundle(bundle):
     shots = bundle["storyboard"]["shots"]
     shot_ids = unique_ids(shots, "id", "storyboard")
     shot_durations = {}
+    frame_images = {}
     scene_durations = dict.fromkeys(scene_budgets, 0)
     covered = []
     covered_props = set()
@@ -169,7 +170,9 @@ def validate_bundle(bundle):
             raise ValueError(f"{shot['id']}: prop outside beats")
         covered_props.update((bid, pid) for bid in shot["beat_ids"] for pid in shot["prop_ids"] if pid in beat_props[bid])
         registered_images.update(f["image_uri"] for f in shot["keyframes"] if "image_uri" in f)
-        if {f["moment"] for f in shot["keyframes"]} != {"start", "end"}:
+        frames = shot["keyframes"]
+        frame_images[shot["id"]] = {f["moment"]: f.get("image_uri") for f in frames}
+        if len(frames) != 2 or set(frame_images[shot["id"]]) != {"start", "end"}:
             raise ValueError(f"{shot['id']}: start and end keyframes required")
         shot_durations[shot["id"]] = shot["duration_seconds"]
         scene_durations[shot["scene_id"]] += shot["duration_seconds"]
@@ -212,11 +215,19 @@ def validate_bundle(bundle):
             raise ValueError(f"{job['id']}: unsupported mode")
         if (job["mode"] == "image_to_video") != bool(job["reference_images"]):
             raise ValueError(f"{job['id']}: reference images must match generation mode")
+        if require_image_roles and job["mode"] == "image_to_video" and "image_role" not in job:
+            raise ValueError(f"{job['id']}: image_to_video requires image_role for delivery")
         if "image_role" in job:
             counts = {"first_frame": (1, 1), "first_last_frame": (2, 2), "reference_image": (1, 9)}
             low, high = counts[job["image_role"]]
             if job["mode"] != "image_to_video" or not low <= len(job["reference_images"]) <= high:
                 raise ValueError(f"{job['id']}: image_role does not match images")
+            if job["image_role"] in ("first_frame", "first_last_frame"):
+                start = frame_images[job["shot_ids"][0]]["start"]
+                end = frame_images[job["shot_ids"][-1]]["end"]
+                for image, expected in zip(job["reference_images"], (start, end)):
+                    if expected and image != expected:
+                        raise ValueError(f"{job['id']}: reference image conflicts with boundary keyframe")
         if not set(job["reference_images"]) <= registered_images:
             raise ValueError(f"{job['id']}: unregistered reference image")
         for index, attempt in enumerate(job["attempts"], 1):
@@ -235,10 +246,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--require-confirmed", action="store_true", help="Reject unconfirmed source cuts")
+    parser.add_argument("--require-image-roles", action="store_true", help="Require explicit image roles for delivery")
     args = parser.parse_args()
     try:
         bundle = json.loads(args.bundle.read_text())
-        validate_bundle(bundle)
+        validate_bundle(bundle, require_image_roles=args.require_image_roles)
         if args.require_confirmed:
             validate_source_timing(bundle["storyboard"], require_confirmed=True)
     except (ValueError, OSError) as error:

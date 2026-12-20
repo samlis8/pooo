@@ -95,6 +95,42 @@ class BundleTests(unittest.TestCase):
         self.bundle["project"]["locations"][0]["reference_images"] = ["images/scene.png"]
         validate_bundle(self.bundle)
 
+    def test_delivery_requires_image_role_without_breaking_legacy_bundles(self):
+        job = self.bundle["generation"]["jobs"][0]
+        job.update(mode="image_to_video", reference_images=["a.png"])
+        self.bundle["project"]["characters"][0]["reference_images"] = ["a.png"]
+        validate_bundle(self.bundle)
+        with self.assertRaisesRegex(ValueError, "job_01.*image_role"):
+            validate_bundle(self.bundle, require_image_roles=True)
+        job["image_role"] = "reference_image"
+        validate_bundle(self.bundle, require_image_roles=True)
+
+    def test_frame_roles_follow_job_boundaries(self):
+        generation = self.bundle["generation"]
+        generation["profile"]["shot_mode"] = "multi_shot"
+        first, second = self.bundle["storyboard"]["shots"][:2]
+        first["keyframes"][0]["image_uri"] = "a.png"
+        second["keyframes"][1]["image_uri"] = "b.png"
+        second["keyframes"].reverse()
+        job = generation["jobs"][0]
+        job["shot_ids"] += generation["jobs"].pop(1)["shot_ids"]
+        job.update(mode="image_to_video", duration_seconds=8, image_role="first_last_frame",
+                   reference_images=["a.png", "b.png"])
+        validate_bundle(self.bundle)
+        for role, images in [("first_frame", ["b.png"]), ("first_last_frame", ["b.png", "a.png"]),
+                             ("first_last_frame", ["a.png", "a.png"])]:
+            job.update(image_role=role, reference_images=images)
+            with self.subTest(images=images), self.assertRaisesRegex(ValueError, "keyframe"):
+                validate_bundle(self.bundle)
+        job.update(image_role="reference_image", reference_images=["b.png", "a.png"])
+        validate_bundle(self.bundle)
+
+    def test_duplicate_keyframe_moment(self):
+        frames = self.bundle["storyboard"]["shots"][0]["keyframes"]
+        frames.append(frames[0].copy())
+        with self.assertRaisesRegex(ValueError, "keyframe"):
+            validate_bundle(self.bundle)
+
     def test_profile_mode_and_ratio(self):
         profile = self.bundle["generation"]["profile"]
         profile["supported_modes"] = ["image_to_video"]

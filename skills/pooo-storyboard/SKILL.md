@@ -32,10 +32,13 @@ If the user explicitly requests a total duration or a range, honor it. If the us
 
 When runtime changes, report the new total and propose updated beat durations and `story.target_duration_seconds`. When maintaining a complete bundle, update those budgets alongside the storyboard so scene and total durations agree. Preserve beat IDs and story content. Do not claim source-frame accuracy.
 
+- Describe what the opening lets the viewer notice or anticipate. Choose cuts where attention, knowledge or emotion changes. A reveal may hold on a reaction, a demonstration may cut on each visible result. Merge shots that add nothing. Budget speech and pauses before testing the total.
+- For a requested generation handoff, apply [job limits](../pooo-generation/SKILL.md#plan-jobs) here. Split long continuous action at a readable milestone (e.g. contact before release), giving each part a shot ID and the same beat ID where appropriate. Mark a seamless join in the states for direction. Rebalance around the milestone to avoid a short remainder. Keep the target and sync affected budgets. Never split verified source ranges to satisfy a model.
+
 ## Both modes
 
 1. Work scene by scene. Assign stable shot IDs and reference covered beat IDs in order. A beat may span consecutive shots.
 2. Specify visible action, purpose, start/end state and start/end keyframe descriptions. Reference visible props from the covered beats. Add `image_uri` only for an actual supplied image.
-3. Leave camera and lighting decisions to direction. Keep editorial shots independent of generation jobs.
+3. Apply [reference decisions](../external-input.md#reference-decisions-also-for-existing-pooo-assets) when assets exist. Leave camera and lighting decisions to direction. Keep editorial shots independent of generation jobs.
 
 Return a JSON object matching `$defs.storyboard`.

@@ -160,9 +160,10 @@ Pooo 当前提供制作计划和请求预览。实际提交、等待结果、检
 
 想先看看完整结果，可以打开以下文件。
 
-- [打谷场完整示例](examples/threshing.json) · 30 秒，8 个镜头。
-- [车站完整示例](examples/lantern.json) · 另一段故事的制作方案。
-- [小说文本](examples/threshing-novel.txt)与[小说改编示例](examples/threshing-novel.json) · 看原文段落如何对应剧情。
+- [打谷场完整示例](examples/threshing.json) · 30 秒，8 个镜头。保留单镜头配置作边界示例，两个 3 秒任务会被当前适配器拒绝。
+- [车站完整示例](examples/lantern.json) · 7 秒单镜头，从倒影看到灯。
+- [车站首尾帧示例](examples/lantern-flf.json) · 18 秒连续动作，落脚处拆成 10 秒和 8 秒。A、B、C 是离线测试地址，实际生成前须替换为对应图片。
+- [小说文本](examples/threshing-novel.txt)与[小说改编示例](examples/threshing-novel.json) · 保留原文顺序和 8 个镜头，用示意多镜头配置分成 11、11、8 秒三个任务。
 - [多镜头任务示例](examples/threshing-multishot.json) · 看多个镜头如何组成一个生成任务。
 
 ## 进阶使用
@@ -178,6 +179,8 @@ python3 tools/validate.py examples/threshing.json
 python3 tools/validate.py results/你的任务目录/output.json
 python3 -m unittest discover -s tests -v
 ```
+
+交付前运行 `python3 tools/validate.py results/你的任务目录/output.json --require-image-roles`，检查图生视频任务是否声明图片角色。默认校验兼容未声明角色的旧包。首尾帧若已指定图片，校验器会核对任务图片顺序。无缝衔接还需人工复核相邻姿态、构图、光线与共用帧。
 
 校验会检查文件结构、人物和镜头关联、时长等信息。画面是否自然、人物表演是否合适，仍需要查看实际结果。
 
@@ -200,6 +203,17 @@ python3 tools/adapters.py examples/threshing.json --job job_02 --model seedance
 ```
 
 适配器只输出请求预览。当前配置要求生成任务时长为 4–15 秒的整数，超出时需要重新规划。接口参考 [MiniMax](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) 和 [火山方舟](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh)。
+
+### 剪辑交接示例
+
+以车站首尾帧示例为例，保留梅的深蓝雨衣、站台内侧机位和右上暖光，雨势可微调。下表时间按成片累计，任务提示词里的时间从每段零秒算起。
+
+| 成片时间 | 镜头与任务 | 交给视频模型 | 剪辑与声音 |
+| --- | --- | --- | --- |
+| 0–10 秒 | shot_1 / job_01，A→B | 中景侧跟，梅向右走近暖光倒影，右脚落地时机位停稳 | 在落脚点接下一段，踩水声跨接 |
+| 10–18 秒 | shot_2 / job_02，B→C | 同侧中景，梅收步，从右下看到右上，随视线上摇露出灯 | 保持雨声，脚步消失，凝视两秒后切黑 |
+
+B 帧应保持梅在左三分线、右脚刚落地、右肩受暖光。检查接点有无重复落脚和停顿，修剪后复核总长。若只有 A、B，先交付时间表和提示词草稿，请补充第二段抬头见灯的尾帧 C，暂不组装完整生成任务。
 
 ### 文件说明
 

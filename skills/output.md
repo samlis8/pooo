@@ -15,3 +15,7 @@ Read this when a Pooo Skill produces results. Apply the user's explicit output l
 - When all five sections are available and consistent, assemble `output.json` in the same folder. Run `tools/validate.py` on the bundle when available. Do not fill missing sections with invented data. If only some stages are complete, save those sections and report what remains.
 - Avoid overwriting existing files unless the user requested an update or overwrite. If a filename is already in use, save under an unused suffix such as `story-2.json` and tell the user which file is current. Use the selected files when assembling the bundle.
 - Report the actual folder and filenames. If file writing is unavailable or blocked, return the requested content in the conversation and explain that it was not saved. Optional readable drafts such as `plot.md` are saved when requested.
+
+## Editorial handoff
+
+For storyboard, direction or generation, include a compact timeline in the response alongside the unchanged JSON format unless JSON-only was requested. Join by shot ID. Show absolute [in, out) seconds from zero, subject/action and purpose, then available framing/movement, outgoing cut cue, post sound/text and job ID. Identify pending stages. Derive ranges cumulatively from durations (from frame boundaries in extract mode), rounding only for display. Verify the last out against the target and each job against its covered shots. Never add derived keys to the schema.

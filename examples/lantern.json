@@ -33,7 +33,7 @@
         "beats": [
           {
             "id": "beat_01",
-            "action": "梅沿站台前行。",
+            "action": "梅沿站台前行，脚边的水洼映出暖光。",
             "emotion": "警觉",
             "duration_seconds": 4,
             "dialogue": [],
@@ -51,12 +51,12 @@
         "objective": "发现亮灯"
       }
     ],
-    "conflict": "废弃车站的男人似乎知道女孩的过去。",
+    "conflict": "空无一人的旧站台上，暖光从哪里来？",
     "character_arcs": [
       {
         "character_id": "mei",
-        "motivation": "探查亮灯的车站",
-        "stakes": "弄清旧车票的来历",
+        "motivation": "辨认雨中暖光的来源",
+        "stakes": "走过灯下就会错过光源",
         "change": "从警觉转为疑惑"
       }
     ],
@@ -67,97 +67,52 @@
       {
         "id": "shot_1",
         "scene_id": "scene_1",
-        "action": "梅沿湿漉漉的站台前行。",
-        "duration_seconds": 4,
+        "action": "梅沿站台向右走近暖光倒影，右脚落在光斑边缘。梅收步停稳，顺着暖光抬头看灯，视线停住",
+        "duration_seconds": 7,
         "beat_ids": [
-          "beat_01"
-        ],
-        "purpose": "建立行进",
-        "start_state": "梅在站台入口",
-        "end_state": "梅走近灯下",
-        "keyframes": [
-          {
-            "moment": "start",
-            "description": "梅在站台入口"
-          },
-          {
-            "moment": "end",
-            "description": "梅走近灯下"
-          }
-        ],
-        "prop_ids": []
-      },
-      {
-        "id": "shot_2",
-        "scene_id": "scene_1",
-        "action": "梅停在灯下，抬头望向亮灯。",
-        "duration_seconds": 3,
-        "beat_ids": [
+          "beat_01",
           "beat_02"
         ],
-        "purpose": "发现亮灯",
-        "start_state": "梅走近灯下",
-        "end_state": "梅抬头看灯",
+        "purpose": "从倒影引出疑问，跟随视线揭示灯源",
+        "start_state": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外",
+        "end_state": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
         "keyframes": [
           {
             "moment": "start",
-            "description": "梅走近灯下"
+            "description": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外"
           },
           {
             "moment": "end",
-            "description": "梅抬头看灯"
+            "description": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯"
           }
         ],
         "prop_ids": []
       }
-    ]
+    ],
+    "mode": "creative"
   },
   "direction": {
     "shots": [
       {
         "shot_id": "shot_1",
-        "framing": "中远景",
-        "camera_angle": "平视背后",
-        "camera_movement": "缓慢跟拍",
-        "lighting": "冷色雨夜环境光",
-        "performance": "步伐缓慢",
-        "transition_out": "切",
-        "intent": "呈现站台上的发现",
-        "focus": "梅",
+        "framing": "中景，梅居左，右侧留出视线空间",
+        "camera_angle": "站台内侧平视侧拍",
+        "camera_movement": "侧跟至落脚，停机位后随视线上摇露出灯",
+        "lighting": "冷色雨夜，右上方暖灯照亮水面和靠近的右肩",
+        "performance": "前4秒走近倒影，后3秒收步抬眼，末秒定住",
+        "transition_out": "凝视后切黑",
+        "intent": "从倒影引出疑问，跟随视线揭示灯源",
+        "focus": "从水面倒影移至梅的侧脸",
         "blocking": {
-          "axis": "沿站台",
-          "screen_direction": "向前",
-          "positions": "梅沿站台前行",
+          "axis": "沿站台长轴，摄影机始终在内侧",
+          "screen_direction": "左向右，停步后望右上",
+          "positions": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外 → 梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
           "prop_states": []
         },
         "sound": {
           "ambience": "雨声",
           "effects": [
-            "脚步声"
-          ],
-          "music": "无"
-        }
-      },
-      {
-        "shot_id": "shot_2",
-        "framing": "中近景",
-        "camera_angle": "侧面略低",
-        "camera_movement": "固定",
-        "lighting": "暖色灯光照亮面部",
-        "performance": "停步后缓缓抬头",
-        "transition_out": "切",
-        "intent": "呈现站台上的发现",
-        "focus": "梅",
-        "blocking": {
-          "axis": "沿站台",
-          "screen_direction": "向前",
-          "positions": "梅沿站台前行",
-          "prop_states": []
-        },
-        "sound": {
-          "ambience": "雨声",
-          "effects": [
-            "脚步声"
+            "脚步随停步消失"
           ],
           "music": "无"
         }
@@ -184,20 +139,8 @@
           "shot_1"
         ],
         "mode": "text_to_video",
-        "prompt": "写实电影感，雨夜旧车站，穿深蓝雨衣的年轻女子沿湿漉漉的站台缓慢前行。中远景，平视背后，摄影机缓慢跟拍，冷色环境光。",
-        "duration_seconds": 4,
-        "aspect_ratio": "16:9",
-        "reference_images": [],
-        "attempts": []
-      },
-      {
-        "id": "job_02",
-        "shot_ids": [
-          "shot_2"
-        ],
-        "mode": "text_to_video",
-        "prompt": "写实电影感，雨夜旧车站，穿深蓝雨衣的年轻女子停在灯下缓缓抬头。中近景，侧面略低机位，固定摄影机，暖色灯光照亮面部。",
-        "duration_seconds": 3,
+        "prompt": "写实电影感，雨夜空旷的旧车站站台，穿深蓝雨衣的年轻女子梅。梅在左侧入口朝右，右下水洼映着暖光，灯在画外。梅沿站台向右走近暖光倒影，右脚落在光斑边缘。梅收步停稳，顺着暖光抬头看灯，视线停住。前4秒走近倒影，后3秒收步抬眼，末秒定住。中景，梅居左，右侧留出视线空间。站台内侧平视侧拍。侧跟至落脚，停机位后随视线上摇露出灯。冷色雨夜，右上方暖灯照亮水面和靠近的右肩。从水面倒影移至梅的侧脸。梅停稳，侧脸朝右上，目光落在画面右上方的亮灯。",
+        "duration_seconds": 7,
         "aspect_ratio": "16:9",
         "reference_images": [],
         "attempts": []

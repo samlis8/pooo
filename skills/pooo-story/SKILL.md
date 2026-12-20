@@ -40,5 +40,5 @@ Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json
 
 ## Final review
 
-- Verify that the story fits the user's scope and that major turns have a clear cause. Check for duplicate events, excessive exposition and unsupported claims about motives or outcomes.
+- Verify that the story fits the user's scope and that major turns have a clear cause. Trace the conflict and character stakes to the selected events. Check for duplicate events, excessive exposition and unsupported claims about motives or outcomes.
 - Confirm the requested duration, or label the chosen duration as an estimate. Keep story decisions at the event level for the next storyboard stage. Briefly report material omissions, uncertainties or adaptation choices when relevant.

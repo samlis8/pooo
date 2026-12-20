@@ -1,20 +1,25 @@
 ---
 name: pooo-generation
-description: Prepare model-constrained video generation jobs, reference inputs and retry records from directed shots.
+description: Plan video generation jobs, first/last frame (FLF) inputs, prompts and offline request previews from directed shots. Record actual attempts when supplied.
 ---
 
 # Generation
 
-Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
+Follow [output rules](../output.md) and [reference decisions](../external-input.md#reference-decisions-also-for-existing-pooo-assets). For external data, map the [required context](../external-input.md) first. Read `$defs.generation`, `direction`, `storyboard`, `story` and `project` in ../../contracts/production.schema.json.
 
-For external input, follow [the input rules](../external-input.md) to prepare the directed shots and related context.
+## Plan jobs
 
-Read `$defs.generation`, `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
+1. Check the chosen profile and documented mode, ratio, shot capability and duration limits. For local previews [adapters.py](../../tools/adapters.py) additionally requires integer **job** durations of 4–15 seconds and HTTP(S) image URLs. Apply the tighter limits. Preview support does not establish provider capabilities. Label any assumed profile `illustrative`. Request missing limits for a provider-ready plan.
+2. Cover each shot once in order. A single-shot job covers one shot. Only a confirmed or explicitly illustrative multi-shot profile may group consecutive shots. Sum their durations. If infeasible, revise creative shots and corresponding direction within scope or return a precise revision request. Never round jobs, repeat IDs, pad the edit or change locked cuts. See [creative splitting](../pooo-storyboard/SKILL.md#creative).
 
-1. Establish a generation profile with supported modes, aspect ratios, maximum segment duration and single-shot or multi-shot capability. Use documented model limits when known; label an assumed profile as illustrative.
-2. Plan jobs in editorial order. A single-shot profile permits one shot per job. A multi-shot profile may group consecutive shots within the limit. If a shot exceeds the limit, return to storyboard for a split.
-3. Build self-contained prompts from action, scene, character and prop descriptions, direction, continuity and keyframes. For multi-shot jobs include ordered actions and cut times. Keep editing and sound instructions available for post-production.
-4. Use image-to-video only with supplied reference image locations. Use reference images registered in project assets or keyframes. For image-to-video, set `image_role` to `first_frame`, `first_last_frame`, or `reference_image` according to the intended use. Do not invent asset paths. For text-to-video, leave reference images empty.
-5. Assign stable job IDs. Initially set attempts to an empty array. Record actual failures with a numbered failed attempt and error; record success with an output URI. Retry the affected job with the next attempt number and revised prompt or references as needed. A success must be the last attempt.
+## Bind inputs
 
-Return `$defs.generation`. Use `tools/adapters.py` to preview official MiniMax H3 and Seedance request parameters. Replan unsupported durations before submitting. This skill prepares and records jobs. Provider submission, polling, media inspection and editing require external tools and authorization for generation costs. Do not report unexecuted jobs as generated videos.
+- Text-to-video uses empty `reference_images` and no `image_role`. For image-to-video use registered images with explicit role: `reference_image` (1–9), `first_frame` (one start), or `first_last_frame` (FLF, ordered first shot start and last shot end). Bind supplied endpoints to the matching keyframe `image_uri` by moment.
+- For seamless FLF joins reuse the outgoing image as the next start. Check pose, direction, framing and light against direction. For deliberate cuts match action and explain any reframing. An internal cut has no separate image slot in an FLF pair. Split if intermediate images must be bound.
+- If a required endpoint is missing or its role cannot be determined from the brief, identify the job, moment and needed asset or clarification. Keep the timed plan and draft prompts, withhold the incomplete generation section and bundle. Descriptions cannot replace images.
+
+## Deliver
+
+1. Write each prompt as a self-contained visible progression from start through action to end. Repeat relevant identity, wardrobe, props, scene, light and camera anchors. Use positive constraints (e.g. “固定机位，画面仅有梅”). Neither adapter emits a negative prompt field. For grouped shots specify job-relative cut times. Leave exact edits, graphics and mixing to the editorial handoff.
+2. Return `$defs.generation` with stable IDs and empty initial `attempts`. Record actual failures with sequential numbers and errors, revise only affected jobs for retry, and end with the actual output URI on success.
+3. For complete bundles run `python3 tools/validate.py PATH/TO/output.json --require-image-roles` and, for requested previews, `python3 tools/adapters.py PATH/TO/output.json` (optionally `--model minimax-h3` or `--model seedance`). Check exit status, errors, warnings and coverage for every requested job/model. Report partial failures. Provider submission, polling, media inspection and editing are separate. Obtain authorization before incurring costs. Never report previews as generated media.

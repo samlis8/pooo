@@ -1,0 +1,220 @@
+{
+  "project": {
+    "id": "lantern",
+    "aspect_ratio": "16:9",
+    "visual_style": "写实电影感，雨夜暖冷对比",
+    "characters": [
+      {
+        "id": "mei",
+        "description": "穿深蓝雨衣的年轻女子",
+        "reference_images": []
+      }
+    ],
+    "locations": [
+      {
+        "id": "station",
+        "description": "雨夜空旷的旧车站站台",
+        "reference_images": []
+      }
+    ],
+    "props": []
+  },
+  "story": {
+    "title": "末班灯",
+    "logline": "雨夜，梅在旧车站发现一盏仍然亮着的灯。",
+    "scenes": [
+      {
+        "id": "scene_1",
+        "location_id": "station",
+        "character_ids": [
+          "mei"
+        ],
+        "summary": "梅走上站台，发现灯亮着。",
+        "beats": [
+          {
+            "id": "beat_01",
+            "action": "梅沿站台前行，脚边的水洼映出暖光。",
+            "emotion": "警觉",
+            "duration_seconds": 10,
+            "dialogue": [],
+            "prop_ids": []
+          },
+          {
+            "id": "beat_02",
+            "action": "梅停在灯下抬头。",
+            "emotion": "疑惑",
+            "duration_seconds": 8,
+            "dialogue": [],
+            "prop_ids": []
+          }
+        ],
+        "objective": "发现亮灯"
+      }
+    ],
+    "conflict": "空无一人的旧站台上，暖光从哪里来？",
+    "character_arcs": [
+      {
+        "character_id": "mei",
+        "motivation": "辨认雨中暖光的来源",
+        "stakes": "走过灯下就会错过光源",
+        "change": "从警觉转为疑惑"
+      }
+    ],
+    "target_duration_seconds": 18
+  },
+  "storyboard": {
+    "shots": [
+      {
+        "id": "shot_1",
+        "scene_id": "scene_1",
+        "action": "梅沿站台向右走近暖光倒影，右脚落在光斑边缘",
+        "duration_seconds": 10,
+        "beat_ids": [
+          "beat_01"
+        ],
+        "purpose": "以空站里的倒影引出光源悬念",
+        "start_state": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外",
+        "end_state": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外",
+            "image_uri": "https://example.com/A.png"
+          },
+          {
+            "moment": "end",
+            "description": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+            "image_uri": "https://example.com/B.png"
+          }
+        ],
+        "prop_ids": []
+      },
+      {
+        "id": "shot_2",
+        "scene_id": "scene_1",
+        "action": "梅收步停稳，顺着暖光抬头看灯，视线停住",
+        "duration_seconds": 8,
+        "beat_ids": [
+          "beat_02"
+        ],
+        "purpose": "跟随梅的视线揭示仍亮的灯",
+        "start_state": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+        "end_state": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
+        "keyframes": [
+          {
+            "moment": "start",
+            "description": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+            "image_uri": "https://example.com/B.png"
+          },
+          {
+            "moment": "end",
+            "description": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
+            "image_uri": "https://example.com/C.png"
+          }
+        ],
+        "prop_ids": []
+      }
+    ],
+    "mode": "creative"
+  },
+  "direction": {
+    "shots": [
+      {
+        "shot_id": "shot_1",
+        "framing": "中景，梅居左，右侧留出视线空间",
+        "camera_angle": "站台内侧平视侧拍",
+        "camera_movement": "侧跟，落脚时停稳",
+        "lighting": "冷色雨夜，右上方暖灯照亮水面和靠近的右肩",
+        "performance": "前6秒缓行，后4秒目光下移，右脚落地",
+        "transition_out": "右脚落地处无缝接下一段，共用边界帧只保留一次",
+        "intent": "以空站里的倒影引出光源悬念",
+        "focus": "从水面倒影移至梅的侧脸",
+        "blocking": {
+          "axis": "沿站台长轴，摄影机始终在内侧",
+          "screen_direction": "左向右",
+          "positions": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外 → 梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "雨声",
+          "effects": [
+            "鞋底踩水"
+          ],
+          "music": "无"
+        }
+      },
+      {
+        "shot_id": "shot_2",
+        "framing": "中景，梅居左，右侧留出视线空间",
+        "camera_angle": "站台内侧平视侧拍",
+        "camera_movement": "从静止机位随视线上摇露出灯",
+        "lighting": "冷色雨夜，右上方暖灯照亮水面和靠近的右肩",
+        "performance": "前2秒收步，4秒抬眼，末2秒凝视",
+        "transition_out": "凝视后切黑",
+        "intent": "跟随梅的视线揭示仍亮的灯",
+        "focus": "从梅的侧脸移至灯",
+        "blocking": {
+          "axis": "沿站台长轴，摄影机始终在内侧",
+          "screen_direction": "左向右，停步后望右上",
+          "positions": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光 → 梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
+          "prop_states": []
+        },
+        "sound": {
+          "ambience": "雨声",
+          "effects": [
+            "脚步随停步消失"
+          ],
+          "music": "无"
+        }
+      }
+    ]
+  },
+  "generation": {
+    "profile": {
+      "name": "illustrative-single-shot",
+      "max_segment_seconds": 15,
+      "shot_mode": "single_shot",
+      "supported_modes": [
+        "text_to_video",
+        "image_to_video"
+      ],
+      "aspect_ratios": [
+        "16:9"
+      ]
+    },
+    "jobs": [
+      {
+        "id": "job_01",
+        "shot_ids": [
+          "shot_1"
+        ],
+        "mode": "image_to_video",
+        "prompt": "写实电影感，雨夜空旷的旧车站站台，穿深蓝雨衣的年轻女子梅。梅在左侧入口朝右，右下水洼映着暖光，灯在画外。梅沿站台向右走近暖光倒影，右脚落在光斑边缘。前6秒缓行，后4秒目光下移，右脚落地。中景，梅居左，右侧留出视线空间。站台内侧平视侧拍。侧跟，落脚时停稳。冷色雨夜，右上方暖灯照亮水面和靠近的右肩。从水面倒影移至梅的侧脸。梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光。",
+        "duration_seconds": 10,
+        "aspect_ratio": "16:9",
+        "reference_images": [
+          "https://example.com/A.png",
+          "https://example.com/B.png"
+        ],
+        "attempts": [],
+        "image_role": "first_last_frame"
+      },
+      {
+        "id": "job_02",
+        "shot_ids": [
+          "shot_2"
+        ],
+        "mode": "image_to_video",
+        "prompt": "写实电影感，雨夜空旷的旧车站站台，穿深蓝雨衣的年轻女子梅。梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光。梅收步停稳，顺着暖光抬头看灯，视线停住。前2秒收步，4秒抬眼，末2秒凝视。中景，梅居左，右侧留出视线空间。站台内侧平视侧拍。从静止机位随视线上摇露出灯。冷色雨夜，右上方暖灯照亮水面和靠近的右肩。从梅的侧脸移至灯。梅停稳，侧脸朝右上，目光落在画面右上方的亮灯。",
+        "duration_seconds": 8,
+        "aspect_ratio": "16:9",
+        "reference_images": [
+          "https://example.com/B.png",
+          "https://example.com/C.png"
+        ],
+        "attempts": [],
+        "image_role": "first_last_frame"
+      }
+    ]
+  }
+}
