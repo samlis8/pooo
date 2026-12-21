@@ -250,3 +250,85 @@ class BoardReviewTests(unittest.TestCase):
             check_repairs(*args)
         audit['next']['retained'] = {'start_frame': '画面只见梅的脸，托盘位于画外'}
         check_repairs(*args)
+
+    def rehearsal(self):
+        self.shot['action'] = '梅按铃。门开。'
+        self.plan['shots']['shot_1']['moves'] = [[1.25, '梅按铃。'], [7, '门开。']]
+        self.a['dialogue'] = [dict(speaker_id='mei', text='来了', tone='轻', duration_seconds=1)]
+        self.plan['lines'][self.a['id']] = [1.25]
+        cue = ['shot_1', 0, 'after', '按完铃才应答']
+        self.plan['sync'] = {self.a['id']: [cue]}
+        return cue
+
+    def test_onset_depends_on_completed_action_in_same_shot(self):
+        cue = self.rehearsal()
+        self.plan['lines'][self.a['id']] = [1.24]
+        with self.assertRaisesRegex(ValueError, 'onset 1.24'):
+            self.run_review()
+        self.plan['lines'][self.a['id']] = [1.25]
+        timed, log = self.run_review()
+        self.assertEqual(log['shots'][0]['moves'][1]['start_seconds'], 1.25)
+        self.assertIn('按完铃才应答', render(timed, self.board, log))
+        cue[2] = 'during'
+        with self.assertRaisesRegex(ValueError, 'during'):
+            self.run_review()
+        cue[1] = 1
+        self.run_review()
+        cue[2] = 'lead'
+        with self.assertRaisesRegex(ValueError, 'lead'):
+            self.run_review()
+        self.plan['lines'][self.a['id']] = [0]
+        self.run_review()
+
+    def test_moves_cover_action_and_time(self):
+        self.rehearsal()
+        for moves in [[], [[7, '门开。']], [[1, '梅按铃。'], [1, '门开。']],
+                      [[6.9, self.shot['action']]], [[7.1, self.shot['action']]]]:
+            self.plan['shots']['shot_1']['moves'] = moves
+            with self.subTest(moves=moves), self.assertRaises(ValueError):
+                self.run_review()
+
+    def test_cross_cut_lead_and_invalid_sync(self):
+        cue = self.rehearsal()
+        self.split()
+        for shot in self.board['shots']:
+            self.plan['shots'][shot['id']]['moves'] = [[shot['duration_seconds'], shot['action']]]
+        self.plan['lines'][self.a['id']] = [0.6]
+        cue[:] = ['next', 0, 'lead', '<先听声>']
+        timed, log = self.run_review()
+        self.assertEqual(log['shots'][0]['dialogue_refs'], log['shots'][1]['dialogue_refs'])
+        self.assertEqual(log['shots'][1]['moves'][0]['start_seconds'], 1.1)
+        self.assertNotIn('<先听声>', render(timed, self.board, log))
+        for bad in [[], [['next', True, 'lead', 'x']], [['next', 0, 'lead', '']],
+                    [['next', 1, 'lead', 'x']], [['next', 0, 'during', 'x']]]:
+            self.plan['sync'][self.a['id']] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.run_review()
+
+    def test_working_rehearsal_never_needs_unlocked_estimates(self):
+        self.rehearsal()
+        self.plan['shots']['shot_1'].update(parts=[3, 5], moves=[[1.25, '梅按铃。'], [8, '门开。']])
+        self.shot['duration_seconds'] = 8
+        stripped = working_story(self.story)
+        timed, timeline = review(self.project, stripped, self.board, self.plan, working=True)
+        self.assertIsNone(timeline['beats'][0]['original'])
+        self.assertEqual(working_story(timed), stripped)
+        self.assertEqual(self.run_review()[0], timed)
+        for locked in [working_story(self.story, keep_total=True),
+                       working_story(self.story, locked_beats=[self.a['id']])]:
+            with self.assertRaisesRegex(ValueError, 'locked'):
+                review(self.project, locked, self.board, self.plan, working=True)
+        del self.plan['sync']
+        with self.assertRaisesRegex(ValueError, 'sync'):
+            review(self.project, stripped, self.board, self.plan, working=True)
+
+    def test_silent_rehearsal_and_legacy_compatibility(self):
+        stripped = working_story(self.story)
+        self.run_review()
+        with self.assertRaisesRegex(ValueError, 'sync'):
+            review(self.project, stripped, self.board, self.plan, working=True)
+        self.plan['sync'] = {}
+        self.plan['shots']['shot_1']['moves'] = [[7, self.shot['action']]]
+        timed, timeline = review(self.project, stripped, self.board, self.plan, working=True)
+        self.assertEqual(timed, self.story)
+        self.assertFalse(timeline['shots'][0]['dialogue_refs'])

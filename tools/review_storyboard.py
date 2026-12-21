@@ -45,11 +45,71 @@ def continuity(shot, entry, last):
         last[item] = pair[1]
 
 
-def review(project, story, board, plan):
+def rehearse(board, plan, rows):
+    """Resolve local action intervals and check dialogue triggers in edit time."""
+    sync = plan.get("sync")
+    if not isinstance(sync, dict) or sync.keys() != plan["lines"].keys():
+        raise ValueError("sync must cover all speaking beats")
+    intervals = {}
+    refs = {}
+    for shot, row in zip(board["shots"], rows):
+        key = shot["id"]
+        moves = plan["shots"][key].get("moves")
+        if not isinstance(moves, list) or not moves:
+            raise ValueError(f"{key}: supply ordered moves")
+        cursor = Decimal(0)
+        origin = seconds(row["start_seconds"])
+        row["moves"] = []
+        fragments = []
+        for i, move in enumerate(moves):
+            if not isinstance(move, list) or len(move) != 2 or not text(move[1]):
+                raise ValueError(f"{key}: expected [local end, action fragment]")
+            end = seconds(move[0])
+            if end <= cursor:
+                raise ValueError(f"{key}: move {i} needs positive time")
+            fragments.append(move[1])
+            intervals[key, i] = origin + cursor, origin + end
+            row["moves"].append(dict(start_seconds=float(origin + cursor),
+                                     end_seconds=float(origin + end), action=move[1]))
+            cursor = end
+        if cursor != seconds(shot["duration_seconds"]) or "".join(fragments) != shot["action"]:
+            raise ValueError(f"{key}: moves must exactly cover shot duration and action text")
+        for ref in row["dialogue_refs"]:
+            refs.setdefault((ref["beat_id"], ref["line_index"]), []).append(ref)
+
+    for bid, cues in sync.items():
+        if not isinstance(cues, list) or len(cues) != len(plan["lines"][bid]):
+            raise ValueError(f"{bid}: supply one sync cue per line")
+        for i, cue in enumerate(cues):
+            if (not isinstance(cue, list) or len(cue) != 4 or not text(cue[0])
+                    or type(cue[1]) is not int or not text(cue[3])
+                    or (cue[0], cue[1]) not in intervals or cue[2] not in ("during", "after", "lead")):
+                raise ValueError(f"{bid} line {i}: invalid sync cue {cue}")
+            key, index, relation, reason = cue
+            a, b = intervals[key, index]
+            copies = refs[bid, i]
+            onset = seconds(copies[0]["start_seconds"])
+            if not {"during": a <= onset < b, "after": b <= onset, "lead": onset < a}[relation]:
+                raise ValueError(f"{bid} line {i}: onset {onset} must be {relation} "
+                                 f"{key} move {index} [{a}, {b})")
+            for ref in copies:
+                ref["sync"] = dict(shot_id=key, move=index, relation=relation, reason=reason)
+
+
+def review(project, story, board, plan, *, working=False):
     schema = json.loads(SCHEMA.read_text())
-    for section, obj in (("project", project), ("story", story), ("storyboard", board)):
+    # Check the reading copy's shape without needing or exposing source estimates.
+    shape = story
+    if working:
+        shape = copy.deepcopy(story)
+        shape.setdefault("target_duration_seconds", 1)
+        for scene in shape.get("scenes", []):
+            for beat in scene.get("beats", []):
+                beat.setdefault("duration_seconds", 1)
+    for section, obj in (("project", project), ("story", shape), ("storyboard", board)):
         validate_shape(obj, schema["$defs"][section], schema)
-    validate_story_links(project, story)
+    if not working:
+        validate_story_links(project, story)
     if board.get("mode", "creative") != "creative":
         raise ValueError("do not retime an extracted board")
     if not isinstance(plan, dict) or not all(isinstance(plan.get(k), dict) for k in ("shots", "lines")):
@@ -80,12 +140,16 @@ def review(project, story, board, plan):
             clock += seconds(part)
         rows.append(dict(shot_id=key, start_seconds=float(start), end_seconds=float(clock),
                          cut=entry["cut"], dialogue_refs=[]))
+    if working and "target_duration_seconds" in story and seconds(story["target_duration_seconds"]) != clock:
+        raise ValueError("locked total changed")
     timed["target_duration_seconds"] = float(clock)
     cursor = Decimal(0)
     changes = []
     for bid, beat in beats.items():
         duration = budgets[bid]
-        changes.append(dict(beat_id=bid, original=beat["duration_seconds"], proposed=float(duration)))
+        if working and "duration_seconds" in beat and seconds(beat["duration_seconds"]) != duration:
+            raise ValueError(f"{bid}: locked beat changed")
+        changes.append(dict(beat_id=bid, original=beat.get("duration_seconds"), proposed=float(duration)))
         beat["duration_seconds"] = float(duration)
         offsets = plan["lines"].get(bid, [])
         if not isinstance(offsets, list) or len(offsets) != len(beat["dialogue"]):
@@ -103,7 +167,11 @@ def review(project, story, board, plan):
                                                      start_seconds=float(start), end_seconds=float(end)))
         cursor += duration
     validate_shape(timed, schema["$defs"]["story"], schema)
+    if working:
+        validate_story_links(project, timed)
     validate_board_links(project, timed, board)
+    if working or "sync" in plan or any("moves" in entry for entry in plan["shots"].values()):
+        rehearse(board, plan, rows)
     return timed, dict(duration_seconds=float(clock), beats=changes, shots=rows)
 
 
@@ -213,19 +281,21 @@ def main():
     parser.add_argument("--audit", type=Path, help="Independent action and speech readback")
     parser.add_argument("--before", type=Path, nargs=2, metavar=("BOARD", "PLAN"),
                         help="Compare repaired boundaries with the original draft")
+    parser.add_argument("--working", action="store_true",
+                        help="Use a stripped reading copy. Retained seconds are locked. Require moves and sync.")
     args = parser.parse_args()
     if args.before and not args.audit:
         parser.error("--before requires --audit")
     try:
         project, story, board, plan = [json.loads(p.read_text()) for p in
                                        (args.project, args.story, args.storyboard, args.plan)]
-        timed, timeline = review(project, story, board, plan)
+        timed, timeline = review(project, story, board, plan, working=args.working)
         if args.audit:
             audit = json.loads(args.audit.read_text())
             check_readback(story, board, plan, timeline, audit)
             if args.before:
                 old_board, old_plan = [json.loads(p.read_text()) for p in args.before]
-                review(project, story, old_board, old_plan)
+                review(project, story, old_board, old_plan, working=args.working)
                 check_repairs(old_board, old_plan, board, plan, audit)
         preview = render(timed, board, timeline)
         if not args.audit:

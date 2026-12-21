@@ -45,12 +45,20 @@ summary{{cursor:pointer}}footer{{margin-top:12px;font-size:14px}}
         cards.append(f'<article id="s{i}" class="{style}"><small>{sid}　 {start}–{end} s　 /　'
                      f'{shot["duration_seconds"]} s</small><h3>{escape(shot["action"])}</h3>'
                      f'<p>{escape(shot["purpose"])}</p>')
+        for j, move in enumerate(row.get("moves", [])):
+            cards.append(f'<small>#{j}　{move["start_seconds"]}–{move["end_seconds"]} s　'
+                         f'{escape(move["action"])}</small>')
         for ref in row["dialogue_refs"]:
             line = beats[ref["beat_id"]]["dialogue"][ref["line_index"]]
             a, b = ref["start_seconds"], ref["end_seconds"]
             label = "承接上镜　" if a < start else ""
             cards.append(f'<blockquote><small>{label}{escape(line["speaker_id"])}　{a}–{b} s　'
                          f'{escape(line["tone"])}</small><strong>{escape(line["text"])}</strong></blockquote>')
+            if "sync" in ref:
+                cue = ref["sync"]
+                label = {"during": "动作中开口", "after": "动作完成后开口", "lead": "声音先入"}[cue["relation"]]
+                cards.append(f'<small>{escape(cue["shot_id"])} #{cue["move"]} · {label}　'
+                             f'{escape(cue["reason"])}</small>')
         frames = {f["moment"]: escape(f["description"]) for f in shot["keyframes"]}
         cards.append(f'<aside><div><small>起幅</small>{frames["start"]}</div>'
                      f'<div><small>落幅</small>{frames["end"]}</div></aside>'
