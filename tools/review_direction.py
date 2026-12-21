@@ -1,6 +1,7 @@
 """Offline checks for a director's cut. No generation section or provider needed."""
 import argparse
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -140,19 +141,87 @@ def check_revision(before, final, reading, audit):
     return changes
 
 
+def inspect_pair(pair, timeline):
+    """Compare shared camera instructions and distinguish line starts from carries."""
+    issues, bridges = {}, []
+    rows = {r["shot_id"]: r for r in timeline["shots"]} if timeline else {}
+    for shot in pair[0]["shots"]:
+        key = shot["shot_id"]
+        note = pair[1]["shots"][key]
+        camera, _, production = note["capture"].partition(" | ")
+        if camera != shot["camera_movement"] or not production.strip():
+            issues.setdefault(key, {})["handoff.capture"] = "copy camera_movement then ' | ' and production note"
+        if key not in rows:
+            continue
+        row = rows[key]
+        anchors = {Decimal(x) for x in re.findall(r"\d+(?:\.\d+)?", shot["performance"])}
+        missing = []
+        for ref in row["dialogue_refs"]:
+            onset = ref["start_seconds"]
+            if onset < row["start_seconds"]:
+                stop = min(row["end_seconds"], ref["end_seconds"])
+                length = Decimal(str(stop)) - Decimal(str(row["start_seconds"]))
+                bridges.append(dict(shot_id=key, beat_id=ref["beat_id"], line_index=ref["line_index"],
+                                    carry_seconds=float(length)))
+            elif Decimal(str(onset)) not in anchors:
+                missing.append(onset)
+        if missing:
+            issues.setdefault(key, {})["performance"] = f"missing absolute spoken onset(s): {missing}"
+    return issues, bridges
+
+
+def check_findings(before, reading, findings, issues, final=None):
+    """Bind pre-edit diagnoses to exact fields, independently of the audit verdict."""
+    if not isinstance(findings, dict) or set(findings) != set(reading):
+        raise ValueError("findings must cover every shot")
+
+    def field(pair, i, path):
+        key = pair[0]["shots"][i]["shot_id"]
+        value = dict(pair[0]["shots"][i], handoff=pair[1]["shots"][key])
+        for name in path.split("."):
+            value = value.get(name) if isinstance(value, dict) else None
+        if not text(value) or path == "shot_id":
+            raise ValueError(f"{key}: invalid repair field {path}")
+        return value
+
+    for i, shot in enumerate(before[0]["shots"]):
+        key = shot["shot_id"]
+        test, repairs, owners = findings[key]
+        if not text(test) or not isinstance(repairs, list) or not isinstance(owners, list):
+            raise ValueError(f"{key}: expected test, repairs and owners")
+        if not set(reading[key][2]) <= set(owners) <= OWNERS:
+            raise ValueError(f"{key}: invalid or missing frozen owner")
+        targets = set()
+        for path, excerpt, defect in repairs:
+            if not text(path) or not text(excerpt) or not text(defect) or excerpt not in field(before, i, path):
+                raise ValueError(f"{key}: cite the exact draft defect in {path}")
+            targets.add(path)
+            if final and excerpt.strip() in field(final, i, path):
+                raise ValueError(f"{key}: unresolved wording in {path}: {excerpt}")
+        missing = set(issues.get(key, {})) - targets
+        if missing:
+            raise ValueError(f"{key}: undiagnosed fields {sorted(missing)}")
+        if final and set(owners) != {owner for owner, _ in final[1]["shots"][key]["blocks"]}:
+            raise ValueError(f"{key}: final block owners differ from diagnosis")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("pair", type=Path, nargs="?")
-    for name in ("before", "reading", "audit"):
+    for name in ("before", "reading", "audit", "findings"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--blind", action="store_true")
+    parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
     flags = args.before, args.reading, args.audit
     if args.blind:
-        if not args.reading or args.pair or args.before or args.audit:
+        if not args.reading or args.pair or args.before or args.audit or args.findings or args.diagnose:
             parser.error("--blind needs input and --reading only")
-    elif not args.pair or (any(flags) and not all(flags)):
+    elif args.diagnose:
+        if not (args.pair and args.reading and args.findings) or args.before or args.audit:
+            parser.error("--diagnose needs a draft, --reading and --findings only")
+    elif not args.pair or ((any(flags) or args.findings) and not all(flags)):
         parser.error("provide a pair, plus all three review options for final checks")
     schema = read(SCHEMA)
     inputs = []
@@ -163,8 +232,9 @@ def main():
     _, story, board = inputs
     _, durations, _, _ = validate_board_links(*inputs)
     timeline = args.input / "editorial-timeline.json"
+    log = read(timeline) if timeline.exists() else None
     if timeline.exists():
-        check_timeline(story, board, read(timeline))
+        check_timeline(story, board, log)
     report = dict(status="blind" if args.blind else "draft", timeline_checked=timeline.exists(),
                   local_adapter=duration_risks(durations))
     if args.reading:
@@ -179,9 +249,20 @@ def main():
     if args.pair:
         final = load_pair(args.pair)
         report["blocks"] = {k: v["blocks"] for k, v in final[1]["shots"].items() if v["blocks"]}
+        issues, report["bridges"] = inspect_pair(final, log)
+        report["pair_issues"] = issues
+        if args.diagnose:
+            check_findings(final, reading, read(args.findings), issues)
+            report["status"] = "diagnosed"
         if args.before:
-            report["changes"] = check_revision(load_pair(args.before), final, reading, read(args.audit))
+            before = load_pair(args.before)
+            report["changes"] = check_revision(before, final, reading, read(args.audit))
             report["status"] = "review_checked"
+            if args.findings:
+                if issues:
+                    raise ValueError(f"unresolved director/handoff checks: {issues}")
+                check_findings(before, reading, read(args.findings), inspect_pair(before, log)[0], final)
+                report["status"] = "repairs_checked"
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 

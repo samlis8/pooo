@@ -3,6 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
+from tools.review_direction import check_findings, inspect_pair
 from tools.review_direction import check_pair, check_reading, check_revision, check_timeline, duration_risks
 
 
@@ -74,3 +75,60 @@ class DirectionTests(unittest.TestCase):
             row['moves'] = [dict(move, **patch)]
             with self.assertRaises(ValueError):
                 check_timeline(self.story, self.board, log)
+
+
+class RepairTests(unittest.TestCase):
+    def setUp(self):
+        self.shot = dict(shot_id='x', performance='等人走过才说', camera_movement='固定',
+                         blocking={'positions': '左侧'})
+        self.note = dict(capture='固定 | 水面分层', blocks=[])
+        self.pair = dict(shots=[self.shot]), dict(shots={'x': self.note})
+        self.reading = {'x': ['走', '什么时候开口？', []]}
+        self.findings = {'x': ['边走边说', [['performance', '等人走过才说', '应在行走中开口']], []]}
+
+    def test_log_only_or_appended_disclaimer_does_not_repair_body(self):
+        final = copy.deepcopy(self.pair)
+        final[1]['shots']['x']['post'] = '行走中开始对白'
+        for line in ['等人走过才说', '等人走过才说，注意实际早一点']:
+            final[0]['shots'][0]['performance'] = line
+            with self.assertRaisesRegex(ValueError, 'performance'):
+                check_findings(self.pair, self.reading, self.findings, {}, final)
+        final[0]['shots'][0]['performance'] = '行走中开口'
+        check_findings(self.pair, self.reading, self.findings, {}, final)
+
+    def test_wrong_field_or_stale_camera(self):
+        self.note['capture'] = '推近 | 水面分层'
+        issues, _ = inspect_pair(self.pair, None)
+        self.assertIn('handoff.capture', issues['x'])
+        with self.assertRaisesRegex(ValueError, 'capture'):
+            check_findings(self.pair, self.reading, self.findings, issues)
+        self.findings['x'][1].append(['handoff.capture', '推近', '与固定冲突'])
+        check_findings(self.pair, self.reading, self.findings, issues)
+        self.findings['x'][1][0][0] = 'blocking.positions'
+        with self.assertRaisesRegex(ValueError, 'positions'):
+            check_findings(self.pair, self.reading, self.findings, issues)
+
+    def test_carry_is_not_a_second_onset_or_block(self):
+        ref = dict(beat_id='b', line_index=0, start_seconds=2, end_seconds=4)
+        row = dict(shot_id='x', start_seconds=0, end_seconds=3, dialogue_refs=[ref])
+        timeline = dict(shots=[row,dict(row,shot_id='y',start_seconds=3,end_seconds=6)])
+        self.pair[0]['shots'].append(dict(self.shot,shot_id='y',performance='续上句'))
+        self.pair[1]['shots']['y'] = dict(self.note)
+        for time in ('12秒','2.5秒','只有续音'):
+            self.shot['performance'] = time
+            self.assertEqual(set(inspect_pair(self.pair,timeline)[0]), {'x'})
+        self.shot['performance'] = '2.00 秒边走边说'
+        issues, bridges = inspect_pair(self.pair,timeline)
+        self.assertEqual(issues,{})
+        self.assertEqual(len(bridges),1)
+        self.assertEqual(bridges[0]['carry_seconds'],1)
+
+    def test_unwarranted_block_or_omission(self):
+        self.findings['x'][1] = []
+        self.note['blocks'] = [['storyboard', '要求取消正常的声音延续']]
+        with self.assertRaisesRegex(ValueError, 'owner'):
+            check_findings(self.pair, self.reading, self.findings, {}, self.pair)
+        self.note['blocks'] = []
+        self.reading['x'][2] = ['assets']
+        with self.assertRaisesRegex(ValueError, 'owner'):
+            check_findings(self.pair, self.reading, self.findings, {})
