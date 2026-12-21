@@ -48,6 +48,9 @@ summary{{cursor:pointer}}footer{{margin-top:12px;font-size:14px}}
         for j, move in enumerate(row.get("moves", [])):
             cards.append(f'<small>#{j}　{move["start_seconds"]}–{move["end_seconds"]} s　'
                          f'{escape(move["action"])}</small>')
+            for event in move.get("custody", []):
+                cards.append(f'<small>交接　{escape(event["item"])}　{escape(event["source"])} → '
+                             f'{escape(event["destination"])}</small>')
         for ref in row["dialogue_refs"]:
             line = beats[ref["beat_id"]]["dialogue"][ref["line_index"]]
             a, b = ref["start_seconds"], ref["end_seconds"]

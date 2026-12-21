@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from tools.prepare_storyboard import working_story
-from tools.review_storyboard import check_readback, check_repairs, review
+from tools.review_storyboard import check_readback, check_reading, check_repairs, review
 from tools.storyboard_preview import render
 from tools.validate import validate_bundle
 
@@ -332,3 +332,95 @@ class BoardReviewTests(unittest.TestCase):
         timed, timeline = review(self.project, stripped, self.board, self.plan, working=True)
         self.assertEqual(timed, self.story)
         self.assertFalse(timeline['shots'][0]['dialogue_refs'])
+
+    def edit_case(self):
+        self.rehearsal()
+        self.shot['action'] = '梅放下杯子。后来又拿起杯子。'
+        self.plan['shots']['shot_1']['moves'] = [[1.25, '梅放下杯子。'], [7, '后来又拿起杯子。']]
+        self.plan['custody'] = [
+            ['cup', 'shot_1', 0, 'release', '@mei', '#desk', '放下杯子'],
+            ['cup', 'shot_1', 1, 'take', '#desk', '@mei', '拿起杯子']]
+        return {'ends': {self.a['id']: ['放下杯子']},
+                'transfers': [['cup', 'release', '@mei', '#desk', '放下杯子'],
+                              ['cup', 'take', '#desk', '@mei', '拿起杯子']],
+                'trim': {self.shot['scene_id']: ['shot_1', 5, '缩短等待']}}
+
+    def test_reading_rejects_during_when_result_needed(self):
+        reading = self.edit_case()
+        timed, log = self.run_review()
+        check_reading(reading, self.board, self.plan, log)
+        self.assertIn('@mei', render(timed, self.board, log))
+        self.plan['lines'][self.a['id']] = [0.4]
+        self.plan['sync'][self.a['id']][0][2] = 'during'
+        _, log = self.run_review()
+        with self.assertRaisesRegex(ValueError, 'after completed'):
+            check_reading(reading, self.board, self.plan, log)
+        reading['ends'][self.a['id']] = [None]
+        check_reading(reading, self.board, self.plan, log)
+
+    def test_earlier_unrelated_move_does_not_authorize_speech(self):
+        reading = self.edit_case()
+        reading['ends'][self.a['id']] = ['拿起杯子']
+        with self.assertRaisesRegex(ValueError, 'after completed'):
+            check_reading(reading, self.board, self.plan, self.run_review()[1])
+
+    def test_support_changes_even_when_condition_is_unchanged(self):
+        reading = self.edit_case()
+        take = self.plan['custody'][1]
+        for start in ['@mei', '#floor']:
+            take[4] = start
+            with self.subTest(start=start), self.assertRaises(ValueError):
+                self.run_review()
+        take[4] = '#desk'
+        self.plan['custody'].pop(0)
+        with self.assertRaisesRegex(ValueError, 'missing release'):
+            check_reading(reading, self.board, self.plan, self.run_review()[1])
+
+    def test_same_copy_cannot_change_hands_twice_in_one_move(self):
+        self.edit_case()
+        self.plan['custody'].append(['cup', 'shot_1', 1, 'pass', '@mei', '@other', '拿起杯子'])
+        with self.assertRaisesRegex(ValueError, 'cannot pass'):
+            self.run_review()
+        self.plan['custody'][-1][0] = 'another'
+        self.run_review()
+
+    def test_blind_trim_must_challenge_actual_draft(self):
+        reading = self.edit_case()
+        for trial in [0, 7, 8]:
+            reading['trim'][self.shot['scene_id']][1] = trial
+            with self.subTest(trial=trial), self.assertRaisesRegex(ValueError, 'shorter'):
+                check_reading(reading, self.board, self.plan, self.run_review()[1])
+        reading['trim'] = {}
+        with self.assertRaisesRegex(ValueError, 'per scene'):
+            check_reading(reading, self.board, self.plan, self.run_review()[1])
+
+    def test_first_source_and_copy_match_independent_reading(self):
+        reading = self.edit_case()
+        self.plan['custody'][0][4] = '@another'
+        with self.assertRaisesRegex(ValueError, 'from @mei'):
+            check_reading(reading, self.board, self.plan, self.run_review()[1])
+        self.plan['custody'][0][4] = '@mei'
+        self.plan['custody'][1][0] = 'other-cup'
+        with self.assertRaisesRegex(ValueError, 'missing take'):
+            check_reading(reading, self.board, self.plan, self.run_review()[1])
+
+    def test_cli_reading_requires_evidence_and_distinguishes_legacy(self):
+        reading = self.edit_case()
+        audit = {'shot_1': dict(events={}, issues=[], voices=[
+            [self.a['id'], 0, 'mei', 'start', '后来又拿起杯子']])}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = [root/name for name in ('p', 's', 'b', 'plan', 'out')]
+            for path, obj in zip(args, (self.project, self.story, self.board, self.plan)):
+                path.write_text(json.dumps(obj))
+            (root/'audit').write_text(json.dumps(audit))
+            cmd = [sys.executable, ROOT/'tools/review_storyboard.py', *args,
+                   '--audit', root/'audit', '--before', *args[2:4], '--reading', root/'reading']
+            for source in ['@other', '@mei']:
+                reading['transfers'][0][2] = source
+                (root/'reading').write_text(json.dumps(reading))
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(source != '@mei'), result.stderr)
+                self.assertEqual(args[-1].exists(), source == '@mei')
+            status = json.loads((args[-1]/'review-status.json').read_text())
+            self.assertEqual(status['status'], 'reading_checked')

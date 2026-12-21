@@ -1,6 +1,6 @@
 # Creative timing and continuity
 
-Use alongside the production storyboard, without adding fields to it. Keep the original project and story. Write `scratch/plan.json` for each selected creative board. Example of structure only:
+Use alongside the production storyboard, without adding fields to it. Keep the original project and story. Follow [edit.md](edit.md) for custody, blind reading and the compression test. Write `scratch/plan.json` for each selected creative board. Example of structure only:
 
 ```json
 {
@@ -9,7 +9,8 @@ Use alongside the production storyboard, without adding fields to it. Keep the o
           "moves":[[1.2,"The clerk sets down the receipt."],[2.6,"The visitor asks the price."]]}
   },
   "lines": {"request":[1.3]},
-  "sync": {"request":[["x",0,"after","The visitor sees the amount before questioning it."]]}
+  "sync": {"request":[["x",0,"after","The visitor sees the amount before questioning it."]]},
+  "custody": [["receipt","x",0,"release","@clerk","#counter","sets down the receipt"]]
 }
 ```
 
@@ -25,7 +26,7 @@ Use alongside the production storyboard, without adding fields to it. Keep the o
 
 ## Independent readback and repair
 
-1. In a fresh context first read project, working story and the frozen storyboard only. Withhold the plan, cue reasons, estimates and previous reviews. If delegation is unavailable do the same in a separate pass and label it self-review. Save the first reading before opening the plan. From the project independently list identity and asset facts including owner, side, copies and permitted changes. Trace each through last use. Read each action verb backward to its physical prerequisite, then check the preceding result, entry, both keyframes and exit. Check continuity through intervening shots. Look for unexplained acquisition, teleportation, replay and confusions between representations and physical objects. Flag missing asset registrations by shot without inventing IDs.
+1. In a fresh context first read project, working story and the frozen storyboard only. Withhold the plan, cue reasons, estimates and previous reviews. If delegation is unavailable do the same in a separate pass and label it self-review. Save first.md and reading.json as specified in edit.md before opening the plan. From the project independently list identity and asset facts including owner, side, copies and permitted changes. Trace each through last use. Read each action verb backward to its physical prerequisite, then check the preceding result, entry, both keyframes and exit. Check continuity through intervening shots. Look for unexplained acquisition, teleportation, replay and confusions between representations and physical objects. Flag missing asset registrations by shot without inventing IDs.
 
    Independently predict what must be visible or heard before each line can start, what can play under it, and which operations compete for attention. Decide where time is tight or slack and why. Then reveal the plan and computed timeline. Check these predictions against actual seconds, including within each shot. Test the densest movement and slowest passage against a different cut or time allocation. When the timing is implausible, repair the performed action or timing, not just the justification. Record findings and dispositions in scratch/review.md, distinguishing editorial changes from annotation repairs. Preserve first-pass evidence.
 
@@ -48,11 +49,11 @@ Use alongside the production storyboard, without adding fields to it. Keep the o
 3. Run from the project root:
 
 ```sh
-python3 tools/review_storyboard.py PROJECT_JSON WORKING_STORY_JSON BOARD_JSON PLAN_JSON NEW_OUTPUT_DIR --working --audit AUDIT_JSON --before DRAFT_BOARD DRAFT_PLAN
+python3 tools/review_storyboard.py PROJECT_JSON WORKING_STORY_JSON BOARD_JSON PLAN_JSON NEW_OUTPUT_DIR --working --audit AUDIT_JSON --before DRAFT_BOARD DRAFT_PLAN --reading READING_JSON
 ```
 
-Without --audit this only computes a draft. Never promote draft outputs. Require review-status.json with status readback_checked for delivery when running locally. Use a fresh directory for successful outputs. Compare every line's actual [start,end) interval with the intended performance, including any cut where it starts or ends. Check explicit timing locks and final hold. Each intersecting shot references the full line. Count each (beat_id, line_index) once.
+Without --audit this only computes a draft. Never promote draft outputs. Require review-status.json with status reading_checked (legacy readback_checked omits the new checks) for delivery when running locally. Use a fresh directory for successful outputs. Compare every line's actual [start,end) interval with the intended performance, including any cut where it starts or ends. Check explicit timing locks and final hold. Each intersecting shot references the full line. Count each (beat_id, line_index) once.
 
 4. On a conflict, retain evidence of the failed check. Repair the smallest affected passage in the draft. Restore missing causes, split at visible results, redistribute unlocked seconds or align the performed cue and sound onset. Preserve story, wording, speaker, speech budgets and explicit locks. Synchronize keyframes, states, cuts and timing. Never hide a discrepancy by merely changing the audit, inventing a reset or deleting a story action. Correct annotation mistakes against actual evidence. Reread the changed material and its neighbors, regenerate affected audit entries and run the entire check again. Keep the same frozen baseline through retries. Changed entry or exit labels trigger a check on unchanged state and frame prose. Fix stale facts everywhere. Only if a field genuinely remains accurate, add an explanation under that shot in audit.json, e.g. `"retained":{"end_frame":"Only the listener is visible. The changed object stays offscreen."}`. Review new IDs, added or removed tracks and changes within identical labels yourself. Record before/after evidence, alternatives and remaining risks in review.md. If a conflict persists without progress or requires changing approved content, report the exact blocker and mark the board unresolved.
 
-5. Deliver the checked version only. Require moves and sync for every new creative handoff even when the legacy CLI accepts an older plan. Repeat the command with the original story and without --working only after freezing the edit. Keep story-timed.json as a separate matching timing proposal, editorial-timeline.json and storyboard.html as derived outputs. Report timing differences. If tools or writes are unavailable, do the readback in memory and disclose the missing checks. The tool checks quotations, declared prerequisites and line placement against the plan. You must judge whether those quotations really support the annotations. An internally consistent misreading can pass. No rendered speech or motion has been verified.
+5. Deliver the checked version only. Require custody, reading, moves and sync for every new creative handoff even when the legacy CLI accepts an older plan. Repeat the command with the original story and without --working only after freezing the edit. Keep story-timed.json as a separate matching timing proposal, editorial-timeline.json and storyboard.html as derived outputs. Report timing differences. If tools or writes are unavailable, do the readback in memory and disclose the missing checks. The tool checks quotations, declared prerequisites and line placement against the plan. You must judge whether those quotations really support the annotations. An internally consistent misreading can pass. No rendered speech or motion has been verified.

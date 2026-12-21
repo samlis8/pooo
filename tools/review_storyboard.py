@@ -96,6 +96,78 @@ def rehearse(board, plan, rows):
                 ref["sync"] = dict(shot_id=key, move=index, relation=relation, reason=reason)
 
 
+def custody_chain(rows, transfers):
+    """Check physical control separately from appearance or damage."""
+    if not isinstance(transfers, list):
+        raise ValueError("custody must be a list")
+    moves = {(r["shot_id"], i): m for r in rows for i, m in enumerate(r["moves"])}
+    last = {}
+    kinds = {"take": "#@", "release": "@#", "pass": "@@", "shift": "##"}
+    for event in transfers:
+        if (not isinstance(event, list) or len(event) != 7 or type(event[2]) is not int
+                or not all(text(x) for x in event[:2] + event[3:])):
+            raise ValueError(f"invalid custody step {event}")
+        item, key, index, op, before, after, quote = event
+        move = moves.get((key, index))
+        if not move or quote not in move["action"]:
+            raise ValueError(f"{key}: missing custody evidence for {item}: {quote}")
+        if (before == after or not before[1:].strip() or not after[1:].strip()
+                or kinds.get(op) != before[0] + after[0]):
+            raise ValueError(f"{key}: invalid {op} for {item}: {before} -> {after}")
+        if item in last:
+            previous, end = last[item]
+            if previous != before or move["start_seconds"] < end:
+                raise ValueError(f"{key}: {item} last at {previous} until {end}, "
+                                 f"cannot {op} from {before} at {move['start_seconds']}")
+        last[item] = after, move["end_seconds"]
+        move.setdefault("custody", []).append(dict(item=item, operation=op, source=before,
+                                                   destination=after, evidence=quote))
+
+
+def check_reading(reading, original, plan, timeline):
+    """Enforce editorial prerequisites chosen before seeing the timing plan."""
+    if not isinstance(reading, dict) or set(reading) != {"ends", "transfers", "trim"}:
+        raise ValueError("reading requires ends, transfers and trim")
+    ends, transfers, trims = (reading[k] for k in ("ends", "transfers", "trim"))
+    if "custody" not in plan or "sync" not in plan:
+        raise ValueError("reading requires custody and sync")
+    if not isinstance(ends, dict) or ends.keys() != plan["lines"].keys():
+        raise ValueError("ends must cover every speaking beat")
+    moves = {(r["shot_id"], i): m for r in timeline["shots"] for i, m in enumerate(r["moves"])}
+    for bid, conditions in ends.items():
+        if not isinstance(conditions, list) or len(conditions) != len(plan["lines"][bid]):
+            raise ValueError(f"{bid}: one completion decision per line")
+        for i, quote in enumerate(conditions):
+            if quote is None:
+                continue
+            key, idx, relation, _ = plan["sync"][bid][i]
+            if not text(quote) or relation != "after" or quote not in moves[key, idx]["action"]:
+                raise ValueError(f"{bid} line {i}: must start after completed move containing {quote!r}")
+    if not isinstance(transfers, list):
+        raise ValueError("transfers must be a list")
+    # Independently inferred sources protect the first transfer as well as
+    # later ones. Keep distinct instances even when two copies look alike.
+    remaining = list(plan["custody"])
+    for entry in transfers:
+        if not isinstance(entry, list) or len(entry) != 5 or not all(map(text, entry)):
+            raise ValueError(f"invalid transfer requirement: {entry}")
+        item, op, source, destination, quote = entry
+        found = next((x for x in remaining if x[0] == item), None)
+        if not found or found[3:6] != [op, source, destination] or quote not in found[6]:
+            raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
+        remaining.remove(found)
+    if remaining:
+        raise ValueError(f"unreviewed custody steps: {remaining}")
+    draft = {x["id"]: x for x in original["shots"]}
+    if not isinstance(trims, dict) or trims.keys() != {x["scene_id"] for x in draft.values()}:
+        raise ValueError("trim needs a shorter alternative per scene")
+    for scene, test in trims.items():
+        if (not isinstance(test, list) or len(test) != 3 or not text(test[0])
+                or not text(test[2]) or draft.get(test[0], {}).get("scene_id") != scene
+                or not 0 < seconds(test[1]) < seconds(draft[test[0]]["duration_seconds"])):
+            raise ValueError(f"{scene}: compare a shorter positive draft shot with a reason")
+
+
 def review(project, story, board, plan, *, working=False):
     schema = json.loads(SCHEMA.read_text())
     # Check the reading copy's shape without needing or exposing source estimates.
@@ -170,8 +242,10 @@ def review(project, story, board, plan, *, working=False):
     if working:
         validate_story_links(project, timed)
     validate_board_links(project, timed, board)
-    if working or "sync" in plan or any("moves" in entry for entry in plan["shots"].values()):
+    if working or "sync" in plan or "custody" in plan or any("moves" in entry for entry in plan["shots"].values()):
         rehearse(board, plan, rows)
+        if "custody" in plan:
+            custody_chain(rows, plan["custody"])
     return timed, dict(duration_seconds=float(clock), beats=changes, shots=rows)
 
 
@@ -283,7 +357,10 @@ def main():
                         help="Compare repaired boundaries with the original draft")
     parser.add_argument("--working", action="store_true",
                         help="Use a stripped reading copy. Retained seconds are locked. Require moves and sync.")
+    parser.add_argument("--reading", type=Path, help="Frozen blind review prerequisites")
     args = parser.parse_args()
+    if args.reading and not args.before:
+        parser.error("--reading requires --before and --audit")
     if args.before and not args.audit:
         parser.error("--before requires --audit")
     try:
@@ -297,6 +374,8 @@ def main():
                 old_board, old_plan = [json.loads(p.read_text()) for p in args.before]
                 review(project, story, old_board, old_plan, working=args.working)
                 check_repairs(old_board, old_plan, board, plan, audit)
+                if args.reading:
+                    check_reading(json.loads(args.reading.read_text()), old_board, plan, timeline)
         preview = render(timed, board, timeline)
         if not args.audit:
             preview = preview.replace("<main>", "<main><strong>草稿 · 未复审动作和对白</strong> ", 1)
@@ -305,6 +384,8 @@ def main():
             (args.out / (name + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         (args.out / "storyboard.html").write_text(preview)
         status = "readback_checked" if args.audit else "draft"
+        if args.reading:
+            status = "reading_checked"
         (args.out / "review-status.json").write_text(json.dumps({"status": status}) + "\n")
         print(f"{status}: {len(timeline['shots'])} shots, {timeline['duration_seconds']} seconds")
     except (OSError, ValueError) as error:
