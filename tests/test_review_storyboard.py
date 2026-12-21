@@ -528,3 +528,53 @@ class PaceTests(unittest.TestCase):
         self.reading.update(responses=[], splits=[['first']])
         with self.assertRaisesRegex(ValueError, 'invalid split'):
             self.check()
+
+    def performance(self):
+        self.reading.update(minimums=[['放下杯子', 1.25, '控制杯底落稳'],
+                                      ['拿起杯子', 1, '重新握紧后提起']],
+                            motives=[['放下杯子', '依约放好'], ['放下杯子', '放稳才可换手']])
+        self.reading['responses'][0][-1] = [0.6, 1.2, '听清请求，待腾出手再拿']
+
+    def test_independent_window_allows_a_beat_after_speech(self):
+        self.performance()
+        move = self.log['shots'][0]['moves'][1]
+        for onset in (1.85, 2.25, 2.45):
+            move['start_seconds'] = onset
+            self.check()
+        self.assertEqual(self.log['responses'][0]['gap_seconds'], 0.2)
+        for onset in (1.84, 2.46):
+            move['start_seconds'] = onset
+            with self.assertRaisesRegex(ValueError, 'window'):
+                self.check()
+
+    def test_split_cannot_hide_rushed_or_merged_operations(self):
+        self.performance()
+        self.reading['responses'] = []
+        self.log['shots'][0]['moves'][0]['end_seconds'] = 1.24
+        with self.assertRaisesRegex(ValueError, 'minimum'):
+            self.check()
+        self.reading['minimums'] = [['梅放下', 0.5, '放'], ['杯子。后来', 0.5, '接']]
+        self.log['shots'][0]['moves'][0]['action'] += '后来'
+        with self.assertRaisesRegex(ValueError, 'separate'):
+            self.check()
+
+    def test_motive_must_exist_before_or_at_transfer(self):
+        self.performance()
+        self.reading['responses'] = []
+        self.reading['motives'][0][0] = '拿起杯子'
+        with self.assertRaisesRegex(ValueError, 'motive'):
+            self.check()
+        self.reading['motives'][0][0] = '放下杯子'
+        self.log['shots'][0]['moves'][0]['action'] *= 2
+        with self.assertRaisesRegex(ValueError, 'motive'):
+            self.check()
+        self.reading['motives'].pop()
+        with self.assertRaisesRegex(ValueError, 'motives'):
+            self.check()
+
+    def test_new_reading_needs_well_formed_response_ranges(self):
+        self.performance()
+        for window in (None, [1, 0, '逆序'], [0, 1, ''], [0, True, '错误']):
+            self.reading['responses'][0][-1] = window
+            with self.assertRaises(ValueError):
+                self.check()

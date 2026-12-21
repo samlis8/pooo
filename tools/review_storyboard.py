@@ -131,7 +131,9 @@ def custody_chain(rows, transfers):
 def preflight(reading, original, lines):
     """Check the editor's first reading without opening the timing plan."""
     legacy = {"ends", "transfers", "trim"}
-    if not isinstance(reading, dict) or set(reading) not in (legacy, legacy | {"responses", "splits"}):
+    pace = legacy | {"responses", "splits"}
+    performance = pace | {"minimums", "motives"}
+    if not isinstance(reading, dict) or set(reading) not in (legacy, pace, performance):
         raise ValueError("reading requires ends, transfers and trim")
     if "responses" in reading:
         if not isinstance(reading["responses"], list) or not isinstance(reading["splits"], list):
@@ -139,8 +141,15 @@ def preflight(reading, original, lines):
         for cue in reading["responses"]:
             if (not isinstance(cue, list) or len(cue) != 4 or not text(cue[0])
                     or type(cue[1]) is not int or not 0 <= cue[1] < len(lines.get(cue[0], []))
-                    or not text(cue[2]) or (cue[3] is not None and not text(cue[3]))):
+                    or not text(cue[2])):
                 raise ValueError(f"invalid response: {cue}")
+            window = cue[3]
+            if "minimums" in reading:
+                if (not isinstance(window, list) or len(window) != 3 or not text(window[2])
+                        or seconds(window[0]) > seconds(window[1])):
+                    raise ValueError(f"invalid response window: {window}")
+            elif window is not None and not text(window):
+                raise ValueError(f"invalid response delay: {window}")
         for pair in reading["splits"]:
             if (not isinstance(pair, list) or len(pair) != 2
                     or not all(map(text, pair)) or pair[0] == pair[1]):
@@ -155,6 +164,17 @@ def preflight(reading, original, lines):
             raise ValueError(f"{bid}: expected an action quote or null")
     if not isinstance(transfers, list):
         raise ValueError("transfers must be a list")
+    if "minimums" in reading:
+        minimums, motives = reading["minimums"], reading["motives"]
+        if not isinstance(minimums, list):
+            raise ValueError("minimums must be a list")
+        for test in minimums:
+            if (not isinstance(test, list) or len(test) != 3 or not text(test[0])
+                    or not text(test[2]) or seconds(test[1]) <= 0):
+                raise ValueError(f"invalid action minimum: {test}")
+        if (not isinstance(motives, list) or len(motives) != len(transfers)
+                or any(not isinstance(m, list) or len(m) != 2 or not all(map(text, m)) for m in motives)):
+            raise ValueError("motives must give visible evidence and reason for each transfer")
     last = {}
     for entry in transfers:
         if not isinstance(entry, list) or len(entry) != 5 or not all(map(text, entry)):
@@ -197,6 +217,21 @@ def check_pace(reading, timeline):
             raise ValueError(f"need a unique move quote: {quote}")
         return matches[0]
 
+    if "minimums" in reading:
+        checks = []
+        previous = Decimal(0)
+        for quote, minimum, reason in reading["minimums"]:
+            shot, move = locate(quote)
+            start, end = seconds(move["start_seconds"]), seconds(move["end_seconds"])
+            if start < previous:
+                raise ValueError(f"separate successive actions in order: {quote}")
+            if end - start < seconds(minimum):
+                raise ValueError(f"{quote}: {end - start}s below rehearsed minimum {minimum}s")
+            checks.append(dict(shot_id=rows[shot]["shot_id"], action=quote,
+                               actual=float(end - start), minimum=minimum, reason=reason))
+            previous = end
+        timeline["performance"] = checks
+
     for first, second in reading["splits"]:
         if locate(first)[0] >= locate(second)[0]:
             raise ValueError(f"split competing images in order: {first} / {second}")
@@ -206,9 +241,14 @@ def check_pace(reading, timeline):
         start, end = map(seconds, (line["start_seconds"], line["end_seconds"]))
         shot, move = locate(quote)
         onset = seconds(move["start_seconds"])
-        if onset < start or (onset > end and delay is None):
+        if "minimums" in reading:
+            earliest, latest, reason = delay
+            if not seconds(earliest) <= onset - start <= seconds(latest):
+                raise ValueError(f"{bid} line {idx}: response offset {onset - start} outside window {delay}")
+            delay = reason if onset > end else None
+        elif onset < start or (onset > end and delay is None):
             raise ValueError(f"{bid} line {idx}: response at {onset} outside cue [{start}, {end}]")
-        if delay is not None:
+        elif delay is not None:
             _, obstacle = locate(delay)
             if not (end < seconds(obstacle["end_seconds"]) == onset
                     and seconds(obstacle["start_seconds"]) <= end):
@@ -234,11 +274,18 @@ def check_reading(reading, original, plan, timeline):
     # Independently inferred sources protect the first transfer as well as
     # later ones. Keep distinct instances even when two copies look alike.
     remaining = list(plan["custody"])
-    for item, op, source, destination, quote in reading["transfers"]:
+    for i, (item, op, source, destination, quote) in enumerate(reading["transfers"]):
         found = next((x for x in remaining if x[0] == item), None)
         if (not found or found[3:6] != [op, source, destination]
                 or not transfer_evidence(quote, found[6], original)):
             raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
+        if "motives" in reading:
+            cause, _ = reading["motives"][i]
+            evidence = [m for m in moves.values() if cause in m["action"]]
+            transfer = moves[found[1], found[2]]
+            if (len(evidence) != 1 or evidence[0]["action"].count(cause) != 1
+                    or evidence[0]["start_seconds"] > transfer["start_seconds"]):
+                raise ValueError(f"{item}: need unique visible motive by transfer time: {cause}")
         remaining.remove(found)
     if remaining:
         raise ValueError(f"unreviewed custody steps: {remaining}")
