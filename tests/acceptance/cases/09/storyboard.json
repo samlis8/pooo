@@ -1,0 +1,28 @@
+{
+  "mode": "creative",
+  "shots": [
+    {
+      "id": "s",
+      "scene_id": "scene",
+      "beat_ids": [
+        "b"
+      ],
+      "action": "手指持续压着开关。指示灯由暗逐渐变绿。",
+      "duration_seconds": 5,
+      "start_state": "林青食指已压住固定开关，灯暗。",
+      "end_state": "手指仍压住开关，灯完全变绿。",
+      "keyframes": [
+        {
+          "moment": "start",
+          "description": "林青食指已压住固定开关，灯暗。"
+        },
+        {
+          "moment": "end",
+          "description": "手指仍压住开关，灯完全变绿。"
+        }
+      ],
+      "purpose": "手指持续压着开关。指示灯由暗逐渐变绿。",
+      "prop_ids": []
+    }
+  ]
+}

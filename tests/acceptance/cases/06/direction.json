@@ -1,0 +1,52 @@
+{
+  "shots": [
+    {
+      "shot_id": "shot_1",
+      "framing": "中景，梅居左，右侧留出视线空间",
+      "camera_angle": "站台内侧平视侧拍",
+      "camera_movement": "侧跟，落脚时停稳",
+      "lighting": "冷色雨夜，右上方暖灯照亮水面和靠近的右肩",
+      "performance": "前6秒缓行，后4秒目光下移，右脚落地",
+      "transition_out": "右脚落地处无缝接下一段，共用边界帧只保留一次",
+      "intent": "以空站里的倒影引出光源悬念",
+      "focus": "从水面倒影移至梅的侧脸",
+      "blocking": {
+        "axis": "沿站台长轴，摄影机始终在内侧",
+        "screen_direction": "左向右",
+        "positions": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外 → 梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+        "prop_states": []
+      },
+      "sound": {
+        "ambience": "雨声",
+        "effects": [
+          "鞋底踩水"
+        ],
+        "music": "无"
+      }
+    },
+    {
+      "shot_id": "shot_2",
+      "framing": "中景，梅居左，右侧留出视线空间",
+      "camera_angle": "站台内侧平视侧拍",
+      "camera_movement": "从静止机位随视线上摇露出灯",
+      "lighting": "冷色雨夜，右上方暖灯照亮水面和靠近的右肩",
+      "performance": "前2秒收步，4秒抬眼，末2秒凝视",
+      "transition_out": "凝视后切黑",
+      "intent": "跟随梅的视线揭示仍亮的灯",
+      "focus": "从梅的侧脸移至灯",
+      "blocking": {
+        "axis": "沿站台长轴，摄影机始终在内侧",
+        "screen_direction": "左向右，停步后望右上",
+        "positions": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光 → 梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
+        "prop_states": []
+      },
+      "sound": {
+        "ambience": "雨声",
+        "effects": [
+          "脚步随停步消失"
+        ],
+        "music": "无"
+      }
+    }
+  ]
+}

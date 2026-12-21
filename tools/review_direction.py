@@ -87,6 +87,38 @@ def check_timeline(story, board, log):
         raise ValueError("unknown dialogue reference")
 
 
+def shot_facts(story, board, timeline):
+    """Project the locked sources into playback order without interpreting the prose."""
+    beats = {b["id"]: b for scene in story["scenes"] for b in scene["beats"]}
+    result = []
+    last_control = {}
+    for index, shot in enumerate(board["shots"]):
+        row = timeline["shots"][index] if timeline else {}
+        frames = {f["moment"]: f["description"] for f in shot["keyframes"]}
+        moves = row.get("moves", [])
+        cues = []
+        for ref in row.get("dialogue_refs", []):
+            line = beats[ref["beat_id"]]["dialogue"][ref["line_index"]]
+            at = ref["start_seconds"]
+            active = next((i for i, m in enumerate(moves)
+                           if m["start_seconds"] <= at < m["end_seconds"]), None)
+            cues.append(dict(speaker=line["speaker_id"], text=line["text"], start=at,
+                             end=ref["end_seconds"], carry=at < row["start_seconds"], move=active))
+        entry = last_control.copy()
+        for move in moves:
+            for event in move.get("custody", []):
+                item = event["item"]
+                if last_control.get(item, event["source"]) != event["source"]:
+                    raise ValueError(f"{shot['id']}: {item} custody source differs from last transfer")
+                last_control[item] = event["destination"]
+        result.append(dict(shot_id=shot["id"], previous_exit=result[-1]["exit"] if result else None,
+                           entry=[shot["start_state"], frames["start"]], action=shot["action"],
+                           exit=[shot["end_state"], frames["end"]], registered=shot["prop_ids"],
+                           last_control_before=entry, last_control_after=last_control.copy(),
+                           moves=moves, cues=cues))
+    return result
+
+
 def check_reading(board, reading):
     if set(reading) != {s["id"] for s in board["shots"]}:
         raise ValueError("blind reading must cover every shot")
@@ -417,7 +449,7 @@ def playback_issues(pair, timeline, playback):
     return issues
 
 
-def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False, playback=None):
+def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False, playback=None, *, require_onsets=True):
     """Compare shared camera instructions and distinguish line starts from carries."""
     issues, bridges = {}, []
     rows = {r["shot_id"]: r for r in timeline["shots"]} if timeline else {}
@@ -448,7 +480,7 @@ def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False, pla
                 length = Decimal(str(stop)) - Decimal(str(row["start_seconds"]))
                 bridges.append(dict(shot_id=key, beat_id=ref["beat_id"], line_index=ref["line_index"],
                                     carry_seconds=float(length)))
-            elif Decimal(str(onset)) not in anchors:
+            elif require_onsets and Decimal(str(onset)) not in anchors:
                 missing.append(onset)
         if missing:
             issues.setdefault(key, {})["performance"] = f"missing absolute spoken onset(s): {missing}"
@@ -503,6 +535,7 @@ def main():
     for name in ("before", "reading", "audit", "findings", "windows", "continuity", "playback"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--blind", action="store_true")
+    parser.add_argument("--facts", action="store_true", help="Read-only facts and optional production pair checks")
     parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
     if args.playback and not args.continuity:
@@ -513,7 +546,10 @@ def main():
     if args.windows and not (args.blind or args.findings or preview):
         parser.error("--windows needs --blind or --findings")
     flags = args.before, args.reading, args.audit
-    if args.blind:
+    if args.facts:
+        if args.blind or args.diagnose or any(flags) or args.findings:
+            parser.error("--facts accepts only input and an optional pair")
+    elif args.blind:
         if not args.reading or args.pair or args.before or args.audit or args.findings or args.diagnose:
             parser.error("--blind needs input and --reading only")
     elif args.diagnose:
@@ -559,10 +595,18 @@ def main():
         check_pair(story, board, *pair)
         return pair
 
+    if args.facts:
+        report.update(status="facts", shots=shot_facts(story, board, log))
     if args.pair:
         final = load_pair(args.pair)
         report["blocks"] = {k: v["blocks"] for k, v in final[1]["shots"].items() if v["blocks"]}
-        issues, report["bridges"] = inspect_pair(final, log, coverage, decisions, bool(args.before), playback)
+        issues, report["bridges"] = inspect_pair(
+            final, log, coverage, decisions, bool(args.before), playback, require_onsets=not args.facts)
+        if args.facts:
+            # Spoken onsets are supplied by the checked timeline, not by numbers in acting notes.
+            if issues:
+                raise ValueError(f"production pair mismatch: {issues}")
+            report["status"] = "blocked" if report["blocks"] else "pair_checked"
         report["pair_issues"] = issues
         if args.diagnose:
             check_findings(final, reading, read(args.findings), issues)

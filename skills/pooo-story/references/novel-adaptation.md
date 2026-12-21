@@ -7,8 +7,6 @@
 
 Before drafting, separate indispensable events, causal links and locked wording from optional phrasing. In faithful dramatization preserve the meaning and distinctive voice. Unless verbatim delivery is requested, compress repeated explanations and routine speeches to the part that changes a response. Keep a necessary setup even when it is quiet. After cutting a line, replay the next reply and check pronouns, contrasts and speaker knowledge. Do not let savings erase the reason for a later choice. For preservation only, keep the original wording.
 
-## Location review
+## Evidence
 
-Before drafting, keep a temporary source map of paragraph numbers, literal place cues, who acts where, and any inferred continuity. Distinguish a speaker from a person or place they describe, a threshold from either side, and a destination from an arrival. If ambiguous, preserve uncertainty or carry forward the last supported location without inventing movement.
-
-For one chapter or excerpt add `--source FILE` (UTF-8, one nonempty paragraph per line, headings removed) to each review. For multiple chapters compare the corresponding numbered text per chapter directly. Read every `source_review` row against the independent map. Check the staged verb, actor, scene description and each concurrent action against the passage, including before and after a boundary. Check that the citation covers the actual event. Restore the supported place and split where necessary. Do not move an action to save a scene. Distinguish authorized changes explicitly. Record the cue or inference and verdict per beat in scratch. The tool verifies ranges and displays evidence. The editor judges meaning.
+Before adaptation check who acts where against the text, including doors and offscreen stories. For a single excerpt add `--source FILE` to review_story.py (UTF-8, one nonempty paragraph per line, headings removed). Check the displayed passages for meaning and location. For multiple chapters verify against each chapter. Report material uncertainties or authorized departures.

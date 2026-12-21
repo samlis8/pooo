@@ -5,11 +5,7 @@ description: Create an original short drama from a brief, adapt a novel, extract
 
 # Story
 
-Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
-
-For external story material, follow [the input rules](../external-input.md) before working on the story.
-
-Read `$defs.project` and `$defs.story` in ../../contracts/production.schema.json. Keep story and project context separate. Preserve existing IDs when revising. Honor explicit presentation limits throughout: for story-only prose or JSON-only requests, omit extra commentary and show only the requested content.
+Follow [the common workflow](../workflow.md) for project and story. Preserve IDs on revision. Honor prose-only and JSON-only requests.
 
 ## Route by intent, then by evidence
 
@@ -23,11 +19,8 @@ Read only the applicable references below. A source can be a record to preserve,
 | Shorten, rewrite or recreate the story of a video | [Video evidence](references/video-extraction.md) first, then the creative pass on a separate copy. |
 | Organize an existing script or preserve a source verbatim | Preserve supplied events, lines and timing. Use the relevant evidence rules. Only rewrite when requested. |
 
-For mixed sources assign each a role. An inspiration-only reference does not make invented events source facts. For revision keep existing IDs, confirmed content and unaffected beats. Treat user-provided constraints on format, pace, duration, dialogue and ending as binding. Do not import novel citations into other routes or apply a commercial hook, vertical default, speech estimates or competing rewrite to faithful video extraction.
+For mixed sources separate locked evidence from inspiration. Preserve unaffected beats. Split actual changes of playing location, reuse IDs on return and distinguish a mentioned place from an arrival. Track what each person knows. Do not invent motives or arcs in an extraction.
 
-## Shared handoff
+## Deliver
 
-- Track actor, action, physical place, objects, and what each participant can know. Split on actual changes of playing location, reuse IDs on return. A mentioned place alone is not a move. Record supported character changes without inventing an arc. Preserve uncertainty, especially when cause or identity is unclear.
-- For creation and authorized rewrites, complete [editorial review](references/editorial-review.md) and [performance timing](references/performance-timing.md), including for a short prompt. For preservation verify evidence, omissions, sequence and source timing directly. Use supplied timings where available. Label any unavoidable estimates.
-- Validate the selected pair with `python3 tools/review_story.py PROJECT_JSON STORY_JSON` from the project root plus applicable route flags. If tools or writes are unavailable perform feasible checks in memory and disclose limitations. Keep working records out of production JSON. Never claim checks you could not run.
-- Deliver the reviewed project and story under the output rules. When format permits, include story, timing basis, one relevant editorial choice or observation, omissions and uncertainty. Respect prose-only and JSON-only requests. Stop before storyboarding for staged approval.
+For invention and authorized rewrites use [creative review](references/editorial-review.md). Preserve-only tasks use evidence checks and supplied times, without creative defaults. Validate the selected pair with `python3 tools/review_story.py PROJECT_JSON STORY_JSON` and applicable source or timing flags. Save project.json and story.json. When format permits, explain timing, omissions and uncertainties.

@@ -1,0 +1,42 @@
+{
+  "title": "等绿灯",
+  "logline": "手指持续压着开关。指示灯由暗逐渐变绿。",
+  "conflict": "等绿灯",
+  "character_arcs": [
+    {
+      "character_id": "a",
+      "motivation": "等绿灯",
+      "stakes": "能否如愿",
+      "change": "等待结果"
+    }
+  ],
+  "target_duration_seconds": 5,
+  "scenes": [
+    {
+      "id": "scene",
+      "location_id": "room",
+      "character_ids": [
+        "a"
+      ],
+      "summary": "手指持续压着开关。指示灯由暗逐渐变绿。",
+      "objective": "等绿灯",
+      "beats": [
+        {
+          "id": "b",
+          "action": "手指持续压着开关。指示灯由暗逐渐变绿。",
+          "emotion": "期待",
+          "prop_ids": [],
+          "duration_seconds": 5,
+          "dialogue": [
+            {
+              "speaker_id": "a",
+              "text": "再等等。",
+              "tone": "自然",
+              "duration_seconds": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

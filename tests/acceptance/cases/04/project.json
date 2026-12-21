@@ -1,0 +1,25 @@
+{
+  "id": "sample",
+  "aspect_ratio": "9:16",
+  "visual_style": "生活写实",
+  "characters": [
+    {
+      "id": "a",
+      "description": "小林，顾客",
+      "reference_images": []
+    },
+    {
+      "id": "b",
+      "description": "阿桂，理发师",
+      "reference_images": []
+    }
+  ],
+  "locations": [
+    {
+      "id": "room",
+      "description": "理发店，镜子前",
+      "reference_images": []
+    }
+  ],
+  "props": []
+}

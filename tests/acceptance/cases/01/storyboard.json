@@ -1,0 +1,55 @@
+{
+  "mode": "creative",
+  "shots": [
+    {
+      "id": "d06",
+      "scene_id": "dawn",
+      "beat_ids": [
+        "wedding"
+      ],
+      "action": "沈宛儿睁开眼。张强捡起光秃秃的剑柄，手还在抖。",
+      "purpose": "让险死后的苏醒落到剑的残骸与张强未退的颤抖上。",
+      "start_state": "沈宛儿在张强怀中醒来，碎裂剑柄留在石阶。",
+      "end_state": "张强右手握光秃剑柄，沈宛儿已清醒望向他。",
+      "keyframes": [
+        {
+          "moment": "start",
+          "description": "张强抱着眉心无印的沈宛儿，湿石阶上近处躺着光秃的乌铁剑柄。"
+        },
+        {
+          "moment": "end",
+          "description": "沈宛儿睁眼望着张强；张强弯身握起光秃剑柄，掌心仍在发抖。"
+        }
+      ],
+      "duration_seconds": 5.5,
+      "prop_ids": [
+        "sword"
+      ]
+    },
+    {
+      "id": "d07",
+      "scene_id": "dawn",
+      "beat_ids": [
+        "wedding"
+      ],
+      "action": "她解下自己的红绳，系在他腕上那根红绳旁。",
+      "purpose": "用一次可见的系结把婚约从劫后承诺落到身体上。",
+      "start_state": "二人右腕各系一根红绳，张强右手仍握剑柄。",
+      "end_state": "两根红绳并系在张强右腕，剑柄留在他另一只手中。",
+      "keyframes": [
+        {
+          "moment": "start",
+          "description": "沈宛儿坐在石阶上，右腕红绳尚系；张强右腕也有同结红绳，另一只手握着光秃剑柄。"
+        },
+        {
+          "moment": "end",
+          "description": "沈宛儿把自己的红绳并系在张强右腕原有红绳旁，两个相同绳结贴在一起；张强握住剑柄看着她。"
+        }
+      ],
+      "duration_seconds": 4.5,
+      "prop_ids": [
+        "cord"
+      ]
+    }
+  ]
+}

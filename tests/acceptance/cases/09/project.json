@@ -1,0 +1,20 @@
+{
+  "id": "sample",
+  "aspect_ratio": "9:16",
+  "visual_style": "生活写实",
+  "characters": [
+    {
+      "id": "a",
+      "description": "值班员林青",
+      "reference_images": []
+    }
+  ],
+  "locations": [
+    {
+      "id": "room",
+      "description": "机房",
+      "reference_images": []
+    }
+  ],
+  "props": []
+}

@@ -1,0 +1,54 @@
+{
+  "shots": [
+    {
+      "id": "shot_1",
+      "scene_id": "scene_1",
+      "action": "梅沿站台向右走近暖光倒影，右脚落在光斑边缘",
+      "duration_seconds": 10,
+      "beat_ids": [
+        "beat_01"
+      ],
+      "purpose": "以空站里的倒影引出光源悬念",
+      "start_state": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外",
+      "end_state": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+      "keyframes": [
+        {
+          "moment": "start",
+          "description": "梅在左侧入口朝右，右下水洼映着暖光，灯在画外",
+          "image_uri": "https://example.com/A.png"
+        },
+        {
+          "moment": "end",
+          "description": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+          "image_uri": "https://example.com/B.png"
+        }
+      ],
+      "prop_ids": []
+    },
+    {
+      "id": "shot_2",
+      "scene_id": "scene_1",
+      "action": "梅收步停稳，顺着暖光抬头看灯，视线停住",
+      "duration_seconds": 8,
+      "beat_ids": [
+        "beat_02"
+      ],
+      "purpose": "跟随梅的视线揭示仍亮的灯",
+      "start_state": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+      "end_state": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯",
+      "keyframes": [
+        {
+          "moment": "start",
+          "description": "梅在左三分线，右脚刚落在光斑边缘，目光向右下，右肩染暖光",
+          "image_uri": "https://example.com/B.png"
+        },
+        {
+          "moment": "end",
+          "description": "梅停稳，侧脸朝右上，目光落在画面右上方的亮灯"
+        }
+      ],
+      "prop_ids": []
+    }
+  ],
+  "mode": "creative"
+}

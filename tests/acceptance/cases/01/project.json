@@ -1,0 +1,46 @@
+{
+  "id": "river-oath",
+  "aspect_ratio": "9:16",
+  "visual_style": "东方仙侠，雨夜炉火映青衣，黎明江面如冷银，神力呈赤金色。",
+  "characters": [
+    {
+      "id": "shen",
+      "description": "沈宛儿，青衣女剑修，长发束起，右腕缠红绳。河神附体时眉心浮现金印，说话带水声重音。",
+      "reference_images": []
+    },
+    {
+      "id": "zhang",
+      "description": "张强，年轻铁匠，短褐布衣，掌心带茧，右腕系同样的红绳。",
+      "reference_images": []
+    }
+  ],
+  "locations": [
+    {
+      "id": "forge",
+      "description": "临江铁铺，炉火旁有一口盛着江水的淬剑缸。",
+      "reference_images": []
+    },
+    {
+      "id": "pier",
+      "description": "镇口青石渡头，石阶直入江中，系着一条空木船。",
+      "reference_images": []
+    }
+  ],
+  "props": [
+    {
+      "id": "sword",
+      "description": "张强所铸的弑神剑，乌铁剑身内有一道银光，斩神一次后崩碎。",
+      "reference_images": []
+    },
+    {
+      "id": "cord",
+      "description": "两人手腕上各一根红绳，绳结相同。",
+      "reference_images": []
+    },
+    {
+      "id": "seal",
+      "description": "河神金印，先在水中倒影眉间显现，附身后映上人脸。",
+      "reference_images": []
+    }
+  ]
+}

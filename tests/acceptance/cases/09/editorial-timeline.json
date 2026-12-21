@@ -1,0 +1,31 @@
+{
+  "duration_seconds": 5,
+  "shots": [
+    {
+      "shot_id": "s",
+      "start_seconds": 0,
+      "end_seconds": 5,
+      "cut": "亮稳",
+      "moves": [
+        {
+          "start_seconds": 0,
+          "end_seconds": 2,
+          "action": "手指持续压着开关。"
+        },
+        {
+          "start_seconds": 2,
+          "end_seconds": 5,
+          "action": "指示灯由暗逐渐变绿。"
+        }
+      ],
+      "dialogue_refs": [
+        {
+          "beat_id": "b",
+          "line_index": 0,
+          "start_seconds": 2.5,
+          "end_seconds": 3.5
+        }
+      ]
+    }
+  ]
+}

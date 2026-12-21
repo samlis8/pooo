@@ -1,0 +1,20 @@
+{
+  "id": "lantern",
+  "aspect_ratio": "16:9",
+  "visual_style": "写实电影感，雨夜暖冷对比",
+  "characters": [
+    {
+      "id": "mei",
+      "description": "穿深蓝雨衣的年轻女子",
+      "reference_images": []
+    }
+  ],
+  "locations": [
+    {
+      "id": "station",
+      "description": "雨夜空旷的旧车站站台",
+      "reference_images": []
+    }
+  ],
+  "props": []
+}

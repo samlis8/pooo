@@ -1,0 +1,43 @@
+{
+  "title": "末班灯",
+  "logline": "雨夜，梅在旧车站发现一盏仍然亮着的灯。",
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "station",
+      "character_ids": [
+        "mei"
+      ],
+      "summary": "梅走上站台，发现灯亮着。",
+      "beats": [
+        {
+          "id": "beat_01",
+          "action": "梅沿站台前行，脚边的水洼映出暖光。",
+          "emotion": "警觉",
+          "duration_seconds": 10,
+          "dialogue": [],
+          "prop_ids": []
+        },
+        {
+          "id": "beat_02",
+          "action": "梅停在灯下抬头。",
+          "emotion": "疑惑",
+          "duration_seconds": 8,
+          "dialogue": [],
+          "prop_ids": []
+        }
+      ],
+      "objective": "发现亮灯"
+    }
+  ],
+  "conflict": "空无一人的旧站台上，暖光从哪里来？",
+  "character_arcs": [
+    {
+      "character_id": "mei",
+      "motivation": "辨认雨中暖光的来源",
+      "stakes": "走过灯下就会错过光源",
+      "change": "从警觉转为疑惑"
+    }
+  ],
+  "target_duration_seconds": 18
+}

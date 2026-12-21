@@ -1,0 +1,12 @@
+{
+  "name": "illustrative-single-shot",
+  "max_segment_seconds": 15,
+  "shot_mode": "single_shot",
+  "supported_modes": [
+    "text_to_video",
+    "image_to_video"
+  ],
+  "aspect_ratios": [
+    "16:9"
+  ]
+}

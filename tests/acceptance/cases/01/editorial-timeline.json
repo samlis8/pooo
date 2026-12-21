@@ -1,0 +1,113 @@
+{
+  "shots": [
+    {
+      "shot_id": "d06",
+      "start_seconds": 0.0,
+      "end_seconds": 5.5,
+      "cut": "张强握起只剩剑柄的弑神剑。",
+      "dialogue_refs": [
+        {
+          "beat_id": "wedding",
+          "line_index": 0,
+          "start_seconds": 0.15,
+          "end_seconds": 1.45,
+          "sync": {
+            "shot_id": "d06",
+            "move": 0,
+            "relation": "during",
+            "reason": "沈宛儿睁眼后便用聘礼试探张强。"
+          }
+        },
+        {
+          "beat_id": "wedding",
+          "line_index": 1,
+          "start_seconds": 2.5,
+          "end_seconds": 5.35,
+          "sync": {
+            "shot_id": "d06",
+            "move": 1,
+            "relation": "after",
+            "reason": "张强已捡起剑柄，才说“就这一把剑”。"
+          }
+        }
+      ],
+      "moves": [
+        {
+          "start_seconds": 0.0,
+          "end_seconds": 0.5,
+          "action": "沈宛儿睁开眼。"
+        },
+        {
+          "start_seconds": 0.5,
+          "end_seconds": 1.5,
+          "action": "张强捡起光秃秃的剑柄，",
+          "custody": [
+            {
+              "item": "sword",
+              "operation": "take",
+              "source": "#stone-steps",
+              "destination": "@zhang:right-hand",
+              "evidence": "张强捡起光秃秃的剑柄"
+            }
+          ]
+        },
+        {
+          "start_seconds": 1.5,
+          "end_seconds": 5.5,
+          "action": "手还在抖。"
+        }
+      ]
+    },
+    {
+      "shot_id": "d07",
+      "start_seconds": 5.5,
+      "end_seconds": 10.0,
+      "cut": "两个相同的红绳结并在张强右腕上。",
+      "dialogue_refs": [
+        {
+          "beat_id": "wedding",
+          "line_index": 2,
+          "start_seconds": 6.1,
+          "end_seconds": 9.1,
+          "sync": {
+            "shot_id": "d07",
+            "move": 0,
+            "relation": "during",
+            "reason": "她解下红绳时说出以人抵剑的玩笑。"
+          }
+        }
+      ],
+      "moves": [
+        {
+          "start_seconds": 5.5,
+          "end_seconds": 6.3,
+          "action": "她解下自己的红绳，",
+          "custody": [
+            {
+              "item": "shen_cord",
+              "operation": "pass",
+              "source": "@shen:right-wrist",
+              "destination": "@shen:left-hand",
+              "evidence": "解下自己的红绳"
+            }
+          ]
+        },
+        {
+          "start_seconds": 6.3,
+          "end_seconds": 10.0,
+          "action": "系在他腕上那根红绳旁。",
+          "custody": [
+            {
+              "item": "shen_cord",
+              "operation": "pass",
+              "source": "@shen:left-hand",
+              "destination": "@zhang:right-wrist",
+              "evidence": "系在他腕上那根红绳旁"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "duration_seconds": 10
+}

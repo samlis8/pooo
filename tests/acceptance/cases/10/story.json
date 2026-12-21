@@ -1,0 +1,38 @@
+{
+  "title": "交班",
+  "logline": "夜班门卫从右手递出唯一一把钥匙。早班门卫左手接稳后，夜班门卫才松手。",
+  "conflict": "交班",
+  "character_arcs": [
+    {
+      "character_id": "a",
+      "motivation": "交班",
+      "stakes": "能否如愿",
+      "change": "等待结果"
+    }
+  ],
+  "target_duration_seconds": 7,
+  "scenes": [
+    {
+      "id": "scene",
+      "location_id": "room",
+      "character_ids": [
+        "a",
+        "b"
+      ],
+      "summary": "夜班门卫从右手递出唯一一把钥匙。早班门卫左手接稳后，夜班门卫才松手。",
+      "objective": "交班",
+      "beats": [
+        {
+          "id": "b",
+          "action": "夜班门卫从右手递出唯一一把钥匙。早班门卫左手接稳后，夜班门卫才松手。",
+          "emotion": "期待",
+          "prop_ids": [
+            "key"
+          ],
+          "duration_seconds": 7,
+          "dialogue": []
+        }
+      ]
+    }
+  ]
+}

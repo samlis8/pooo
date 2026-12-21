@@ -5,12 +5,12 @@ description: Plan video generation jobs, first/last frame (FLF) inputs, prompts 
 
 # Generation
 
-Follow [output rules](../output.md) and [reference decisions](../external-input.md#reference-decisions-also-for-existing-pooo-assets). For external data, map the [required context](../external-input.md) first. Read `$defs.generation`, `direction`, `storyboard`, `story` and `project` in ../../contracts/production.schema.json.
+Follow [the shared workflow](../workflow.md). Use the selected project, story, storyboard, direction and profile. Read the matching timeline and handoff when present. Check prerequisites before planning. With unresolved upstream blocks, return affected IDs and provisional work only. Do not overwrite confirmed cuts, invent endpoints or submit requests. Standalone inputs may lack Pooo sidecars.
 
 ## Plan jobs
 
 1. Check the chosen profile and documented mode, ratio, shot capability and duration limits. For local previews [adapters.py](../../tools/adapters.py) additionally requires integer **job** durations of 4–15 seconds and HTTP(S) image URLs. Apply the tighter limits. Preview support does not establish provider capabilities. Label any assumed profile `illustrative`. Request missing limits for a provider-ready plan.
-2. Cover each shot once in order. A single-shot job covers one shot. Only a confirmed or explicitly illustrative multi-shot profile may group consecutive shots. Sum their durations. If infeasible, revise creative shots and corresponding direction within scope or return a precise revision request. Never round jobs, repeat IDs, pad the edit or change locked cuts. See [creative splitting](../pooo-storyboard/SKILL.md#creative).
+2. Cover each shot once in order. A single-shot job covers one shot. Only a confirmed or explicitly illustrative multi-shot profile may group consecutive shots. Sum their durations. If infeasible, identify the failed boundary and request a specific upstream change. Only revise when explicitly authorized. Never round jobs, repeat IDs, pad the edit or change locked cuts. See [creative splitting](../pooo-storyboard/SKILL.md#creative).
 
 ## Bind inputs
 
@@ -22,4 +22,4 @@ Follow [output rules](../output.md) and [reference decisions](../external-input.
 
 1. Write each prompt as a self-contained visible progression from start through action to end. Repeat relevant identity, wardrobe, props, scene, light and camera anchors. Use positive constraints (e.g. “固定机位，画面仅有梅”). Neither adapter emits a negative prompt field. For grouped shots specify job-relative cut times. Leave exact edits, graphics and mixing to the editorial handoff.
 2. Return `$defs.generation` with stable IDs and empty initial `attempts`. Record actual failures with sequential numbers and errors, revise only affected jobs for retry, and end with the actual output URI on success.
-3. For complete bundles run `python3 tools/validate.py PATH/TO/output.json --require-image-roles` and, for requested previews, `python3 tools/adapters.py PATH/TO/output.json` (optionally `--model minimax-h3` or `--model seedance`). Check exit status, errors, warnings and coverage for every requested job/model. Report partial failures. Provider submission, polling, media inspection and editing are separate. Obtain authorization before incurring costs. Never report previews as generated media.
+3. Check the job sequence against the edit, including continuity at joins, endpoint roles, coverage, total seconds and post-only instructions. For complete bundles run `python3 tools/validate.py PATH/TO/output.json --require-image-roles` and, for requested previews, `python3 tools/adapters.py PATH/TO/output.json` (optionally `--model minimax-h3` or `--model seedance`). Check exit status, errors, warnings and coverage for every requested job/model. Report partial failures. Provider submission, polling, media inspection and editing are separate. Obtain authorization before incurring costs. Never report previews as generated media.

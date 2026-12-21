@@ -220,3 +220,16 @@ B 帧应保持梅在左三分线、右脚刚落地、右肩受暖光。检查接
 完整 JSON 包含 `project`（人物、地点和道具）、`story`（剧情）、`storyboard`（分镜）、`direction`（导演方案）和 `generation`（生成任务）。小说改编时，剧情里还会记录来源章节和段落。
 
 字段定义见 [Pooo Schema](contracts/production.schema.json)。每个 Skill 的具体说明可以从上面的 `skills/` 文件夹中查看。
+
+### 四阶段怎样复核
+
+四个 Skill 共用[创作与复核流程](skills/workflow.md)。你仍可单独使用其中一个，也可以按顺序完成四步。默认保留可用初稿，发现影响执行的问题才做一次局部修正。若矛盾来自已确认的上游文件，助手会说明影响范围并暂停相关部分。普通用户不需要填写复审表。
+
+导演阶段可用以下只读命令并排查看相邻镜头、首尾状态、物品交接、对白和同期动作。输入目录应包含匹配的 project.json、story.json、storyboard.json 和可选的 editorial-timeline.json。若采用新估时，请把已选定的 story-timed.json 作为该次输入的 story.json，保留原稿。第二条命令的导演目录包含 direction.json 和 handoff.json。
+
+```sh
+python3 tools/review_direction.py 输入目录 --facts
+python3 tools/review_direction.py 输入目录 导演目录 --facts
+```
+
+没有时间线时，空的动作时点和台词提示表示缺少精确时序。请对照剧本核查。报告中的 blocked 表示有上游事项，即使命令成功也不能当成生成许可。旧版详细复审命令仍可用于复核历史文件。版本测试见[固定题库和验收标准](tests/acceptance/README.md)。

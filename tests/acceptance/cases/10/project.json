@@ -1,0 +1,31 @@
+{
+  "id": "sample",
+  "aspect_ratio": "9:16",
+  "visual_style": "生活写实",
+  "characters": [
+    {
+      "id": "a",
+      "description": "夜班门卫",
+      "reference_images": []
+    },
+    {
+      "id": "b",
+      "description": "早班门卫",
+      "reference_images": []
+    }
+  ],
+  "locations": [
+    {
+      "id": "room",
+      "description": "门房",
+      "reference_images": []
+    }
+  ],
+  "props": [
+    {
+      "id": "key",
+      "description": "唯一的铁钥匙，起初由夜班门卫右手握着",
+      "reference_images": []
+    }
+  ]
+}

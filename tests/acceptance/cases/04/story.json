@@ -1,0 +1,43 @@
+{
+  "title": "别动",
+  "logline": "阿桂说完别动。小林僵住。阿桂自己打了个喷嚏。小林在镜子里瞪他。",
+  "conflict": "别动",
+  "character_arcs": [
+    {
+      "character_id": "a",
+      "motivation": "别动",
+      "stakes": "能否如愿",
+      "change": "等待结果"
+    }
+  ],
+  "target_duration_seconds": 8,
+  "scenes": [
+    {
+      "id": "scene",
+      "location_id": "room",
+      "character_ids": [
+        "a",
+        "b"
+      ],
+      "summary": "阿桂说完别动。小林僵住。阿桂自己打了个喷嚏。小林在镜子里瞪他。",
+      "objective": "别动",
+      "beats": [
+        {
+          "id": "b",
+          "action": "阿桂说完别动。小林僵住。阿桂自己打了个喷嚏。小林在镜子里瞪他。",
+          "emotion": "期待",
+          "prop_ids": [],
+          "duration_seconds": 8,
+          "dialogue": [
+            {
+              "speaker_id": "b",
+              "text": "别动。",
+              "tone": "自然",
+              "duration_seconds": 0.7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
