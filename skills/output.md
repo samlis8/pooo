@@ -12,7 +12,7 @@ Read this when a Pooo Skill produces results. Apply the user's explicit output l
 
 - Save each completed section as UTF-8 JSON in the task folder. Use `project.json`, `story.json`, `storyboard.json`, `direction.json` and `generation.json` for their respective sections. Save project context when it is created or changed. Leave unchanged files in place.
 - Pass the same folder and the relevant completed files to the next Skill. Use the user's selected inputs and keep IDs consistent. When an upstream result changes, flag affected downstream files as needing review. Do not silently combine stale results.
-- When all five sections are available and consistent, assemble `output.json` in the same folder. Run `tools/validate.py` on the bundle when available. Do not fill missing sections with invented data. If only some stages are complete, save those sections and report what remains.
+- For file delivery use [the gate](workflow.md#file-delivery) with a new stage subfolder inside the task folder. It assembles output.json at generation and checks it before publication. Do not fill missing sections with invented data. If only some stages are complete, save those sections and report what remains.
 - Avoid overwriting existing files unless the user requested an update or overwrite. If a filename is already in use, save under an unused suffix such as `story-2.json` and tell the user which file is current. Use the selected files when assembling the bundle.
 - Report the actual folder and filenames. If file writing is unavailable or blocked, return the requested content in the conversation and explain that it was not saved. Optional readable drafts such as `plot.md` are saved when requested.
 

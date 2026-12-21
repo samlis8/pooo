@@ -18,3 +18,5 @@ Map actor positions, working hands, axis, eyelines, screen direction and motivat
 Return direction.json in schema order and [handoff.json](review.md). Use one prop state per listed ID, holder_id only for unambiguous exit control. Keep timing in the source timeline. Use natural instructions, including precise timing where useful. Let post handle exact edits, text, layers and mix. Do not create jobs at this stage.
 
 Apply [the editorial check](review.md) once. Run `python3 tools/review_direction.py INPUT PAIR --facts` where PAIR contains both outputs. Inspect blocks even on exit zero. The tool checks structure and declared data. It cannot certify the meaning of a performance. Older audit flags are for replaying archived reviews only.
+
+Finish file delivery through [the offline gate](../workflow.md#file-delivery) with `python3 tools/deliver.py direction DRAFT NEW_DIR` and applicable flags. Only a ready receipt permits handoff.

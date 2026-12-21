@@ -233,3 +233,16 @@ python3 tools/review_direction.py 输入目录 导演目录 --facts
 ```
 
 没有时间线时，空的动作时点和台词提示表示缺少精确时序。请对照剧本核查。报告中的 blocked 表示有上游事项，即使命令成功也不能当成生成许可。旧版详细复审命令仍可用于复核历史文件。版本测试见[固定题库和验收标准](tests/acceptance/README.md)。
+
+### 四阶段离线交付
+
+文件交付统一运行 [交付程序](tools/deliver.py)。下面示例中的 draft 目录只放本阶段新增文件，已确认的上游文件用 `--locked` 指定。输出目录必须尚未使用。
+
+```sh
+python3 tools/deliver.py story draft1 ready1
+python3 tools/deliver.py storyboard draft2 ready2 --locked ready1
+python3 tools/deliver.py direction draft3 ready3 --locked ready2
+python3 tools/deliver.py generation draft4 ready4 --locked ready3 --preview
+```
+
+创作分镜需提供 `scratch/plan.json`。首尾帧必选时增加 `--flf`。其他锁定和来源参数见 [公共流程](skills/workflow.md#file-delivery)。程序不联网，不修改输入。首次失败时只做一次可确定的格式修正或派生文件重建，随后重验并回读。退出码为 0 且新目录中的 `delivery-check.json` 为 ready 才能交给下一阶段。阻塞时保留草稿，查看 checks 定位原因。旧版工具仍可单独使用，但其成功退出不能代替交付检查。

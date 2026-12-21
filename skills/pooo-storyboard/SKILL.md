@@ -27,3 +27,5 @@ Before reading an existing story's nonbinding estimates or previous boards, run 
 Design from shifts of attention. Follow a gesture while legible, cut for competing evidence or a meaningful reaction. Protect both tight chains and purposeful stillness. For a requested model handoff consider [job constraints](../pooo-generation/SKILL.md#plan-jobs) at readable milestones. Never split a locked edit for an adapter.
 
 Use [the timing plan](review.md) to derive editorial-timeline.json and story-timed.json. Apply [the edit check](edit.md) once. Deliver storyboard.json with its paired timing proposal. Keep the original for comparison. Use that timed story downstream only within scope.
+
+Finish file delivery through [the offline gate](../workflow.md#file-delivery) with `python3 tools/deliver.py storyboard DRAFT NEW_DIR` and applicable flags. Only a ready receipt permits handoff.

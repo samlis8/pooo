@@ -24,3 +24,5 @@ For mixed sources separate locked evidence from inspiration. Preserve unaffected
 ## Deliver
 
 For invention and authorized rewrites use [creative review](references/editorial-review.md). Preserve-only tasks use evidence checks and supplied times, without creative defaults. Validate the selected pair with `python3 tools/review_story.py PROJECT_JSON STORY_JSON` and applicable source or timing flags. Save project.json and story.json. When format permits, explain timing, omissions and uncertainties.
+
+Finish file delivery through [the offline gate](../workflow.md#file-delivery) with `python3 tools/deliver.py story DRAFT NEW_DIR` and applicable flags. Only a ready receipt permits handoff.
