@@ -592,3 +592,20 @@ class PaceTests(unittest.TestCase):
         self.reading['responses'][0][2] += '并喝水'
         with self.assertRaisesRegex(ValueError, 'unique'):
             self.check()
+
+    def test_shared_shot_can_show_response_under_prior_beats_line(self):
+        case = BoardReviewTests()
+        case.setUp()
+        reading = case.edit_case()
+        case.plan['shots']['shot_1']['parts'] = [2.25, 4.75]
+        case.plan['shots']['shot_1']['moves'] = [
+            [1.25, '梅放下杯子。'], [2, '后来'], [7, '又拿起杯子。']]
+        case.plan['custody'][1][2] = 2
+        reading.update(responses=[[case.a['id'], 0, '拿起杯子', [0.6, 0.8, '听见称呼即回应']]],
+                       minimums=[], motives=[['放下杯子', '搁稳'], ['放下杯子', '转交']], splits=[])
+        _, timeline = case.run_review()
+        check_reading(reading, case.board, case.plan, timeline)
+        self.assertEqual(timeline['responses'][0]['gap_seconds'], -0.25)
+        case.plan['shots']['shot_1']['parts'] = [2, 5]
+        with self.assertRaisesRegex(ValueError, 'outside beat'):
+            case.run_review()
