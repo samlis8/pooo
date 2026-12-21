@@ -424,3 +424,18 @@ class BoardReviewTests(unittest.TestCase):
                 self.assertEqual(args[-1].exists(), source == '@mei')
             status = json.loads((args[-1]/'review-status.json').read_text())
             self.assertEqual(status['status'], 'reading_checked')
+
+    def test_blind_preflight_needs_no_plan_or_original(self):
+        reading = self.edit_case()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = [root/p for p in ['working-story.json', 'board.json', 'reading.json']]
+            paths[0].write_text(json.dumps(working_story(self.story)))
+            paths[1].write_text(json.dumps(self.board))
+            for location, code in [('#floor', 1), ('@mei', 1), ('#desk', 0)]:
+                reading['transfers'][1][2] = location
+                paths[2].write_text(json.dumps(reading))
+                result = subprocess.run([sys.executable, ROOT/'tools/check_reading.py', *paths],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertNotIn('Traceback', result.stderr)

@@ -19,7 +19,7 @@ Use for creative work. Keep the production JSON unchanged.
 
 ## Independent editor only
 
-Before revealing plans, freeze first.md and reading.json alongside the draft. Example:
+Before revealing plans, save first.md and reading.json. Run `python3 tools/check_reading.py WORKING_STORY_JSON DRAFT_BOARD_JSON READING_JSON`. Independently scan action and both keyframes for missed changes of support. Follow the reused remnant under the original instance ID. Ensure inferred actions are written as clean filmable fragments without notes or prefixes. Fix malformed or incomplete first readings only while still blind, preserve earlier evidence, then freeze both files. Never consult the plan during this step. Example:
 
 ```json
 {"ends":{"request":["sets down the letter",null]},

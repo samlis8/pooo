@@ -96,13 +96,19 @@ def rehearse(board, plan, rows):
                 ref["sync"] = dict(shot_id=key, move=index, relation=relation, reason=reason)
 
 
+def check_endpoints(item, op, before, after):
+    kinds = {"take": "#@", "release": "@#", "pass": "@@", "shift": "##"}
+    if (before == after or not before[1:].strip() or not after[1:].strip()
+            or kinds.get(op) != before[0] + after[0]):
+        raise ValueError(f"invalid {op} for {item}: {before} -> {after}")
+
+
 def custody_chain(rows, transfers):
     """Check physical control separately from appearance or damage."""
     if not isinstance(transfers, list):
         raise ValueError("custody must be a list")
     moves = {(r["shot_id"], i): m for r in rows for i, m in enumerate(r["moves"])}
     last = {}
-    kinds = {"take": "#@", "release": "@#", "pass": "@@", "shift": "##"}
     for event in transfers:
         if (not isinstance(event, list) or len(event) != 7 or type(event[2]) is not int
                 or not all(text(x) for x in event[:2] + event[3:])):
@@ -111,9 +117,7 @@ def custody_chain(rows, transfers):
         move = moves.get((key, index))
         if not move or quote not in move["action"]:
             raise ValueError(f"{key}: missing custody evidence for {item}: {quote}")
-        if (before == after or not before[1:].strip() or not after[1:].strip()
-                or kinds.get(op) != before[0] + after[0]):
-            raise ValueError(f"{key}: invalid {op} for {item}: {before} -> {after}")
+        check_endpoints(item, op, before, after)
         if item in last:
             previous, end = last[item]
             if previous != before or move["start_seconds"] < end:
@@ -124,40 +128,29 @@ def custody_chain(rows, transfers):
                                                    destination=after, evidence=quote))
 
 
-def check_reading(reading, original, plan, timeline):
-    """Enforce editorial prerequisites chosen before seeing the timing plan."""
+def preflight(reading, original, lines):
+    """Check the editor's first reading without opening the timing plan."""
     if not isinstance(reading, dict) or set(reading) != {"ends", "transfers", "trim"}:
         raise ValueError("reading requires ends, transfers and trim")
     ends, transfers, trims = (reading[k] for k in ("ends", "transfers", "trim"))
-    if "custody" not in plan or "sync" not in plan:
-        raise ValueError("reading requires custody and sync")
-    if not isinstance(ends, dict) or ends.keys() != plan["lines"].keys():
+    if not isinstance(ends, dict) or ends.keys() != lines.keys():
         raise ValueError("ends must cover every speaking beat")
-    moves = {(r["shot_id"], i): m for r in timeline["shots"] for i, m in enumerate(r["moves"])}
     for bid, conditions in ends.items():
-        if not isinstance(conditions, list) or len(conditions) != len(plan["lines"][bid]):
+        if not isinstance(conditions, list) or len(conditions) != len(lines[bid]):
             raise ValueError(f"{bid}: one completion decision per line")
-        for i, quote in enumerate(conditions):
-            if quote is None:
-                continue
-            key, idx, relation, _ = plan["sync"][bid][i]
-            if not text(quote) or relation != "after" or quote not in moves[key, idx]["action"]:
-                raise ValueError(f"{bid} line {i}: must start after completed move containing {quote!r}")
+        if any(q is not None and not text(q) for q in conditions):
+            raise ValueError(f"{bid}: expected an action quote or null")
     if not isinstance(transfers, list):
         raise ValueError("transfers must be a list")
-    # Independently inferred sources protect the first transfer as well as
-    # later ones. Keep distinct instances even when two copies look alike.
-    remaining = list(plan["custody"])
+    last = {}
     for entry in transfers:
         if not isinstance(entry, list) or len(entry) != 5 or not all(map(text, entry)):
             raise ValueError(f"invalid transfer requirement: {entry}")
         item, op, source, destination, quote = entry
-        found = next((x for x in remaining if x[0] == item), None)
-        if not found or found[3:6] != [op, source, destination] or quote not in found[6]:
-            raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
-        remaining.remove(found)
-    if remaining:
-        raise ValueError(f"unreviewed custody steps: {remaining}")
+        check_endpoints(item, op, source, destination)
+        if item in last and last[item] != source:
+            raise ValueError(f"{item} last at {last[item]}, cannot {op} from {source}")
+        last[item] = destination
     draft = {x["id"]: x for x in original["shots"]}
     if not isinstance(trims, dict) or trims.keys() != {x["scene_id"] for x in draft.values()}:
         raise ValueError("trim needs a shorter alternative per scene")
@@ -166,6 +159,31 @@ def check_reading(reading, original, plan, timeline):
                 or not text(test[2]) or draft.get(test[0], {}).get("scene_id") != scene
                 or not 0 < seconds(test[1]) < seconds(draft[test[0]]["duration_seconds"])):
             raise ValueError(f"{scene}: compare a shorter positive draft shot with a reason")
+
+
+def check_reading(reading, original, plan, timeline):
+    """Enforce editorial prerequisites chosen before seeing the timing plan."""
+    preflight(reading, original, plan["lines"])
+    if "custody" not in plan or "sync" not in plan:
+        raise ValueError("reading requires custody and sync")
+    moves = {(r["shot_id"], i): m for r in timeline["shots"] for i, m in enumerate(r["moves"])}
+    for bid, conditions in reading["ends"].items():
+        for i, quote in enumerate(conditions):
+            if quote is None:
+                continue
+            key, idx, relation, _ = plan["sync"][bid][i]
+            if not text(quote) or relation != "after" or quote not in moves[key, idx]["action"]:
+                raise ValueError(f"{bid} line {i}: must start after completed move containing {quote!r}")
+    # Independently inferred sources protect the first transfer as well as
+    # later ones. Keep distinct instances even when two copies look alike.
+    remaining = list(plan["custody"])
+    for item, op, source, destination, quote in reading["transfers"]:
+        found = next((x for x in remaining if x[0] == item), None)
+        if not found or found[3:6] != [op, source, destination] or quote not in found[6]:
+            raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
+        remaining.remove(found)
+    if remaining:
+        raise ValueError(f"unreviewed custody steps: {remaining}")
 
 
 def review(project, story, board, plan, *, working=False):
