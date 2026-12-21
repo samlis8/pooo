@@ -9,6 +9,7 @@ if __package__:
 else:
     from validate import validate_bundle
 
+MIN_JOB_SECONDS, MAX_JOB_SECONDS = 4, 15
 DEFAULT_MODELS = ("minimax-h3", "seedance")
 SEEDANCE_MODEL = "doubao-seedance-2-0-260128"
 
@@ -42,7 +43,7 @@ def adapt(job, model):
     if model not in DEFAULT_MODELS:
         raise ValueError("unknown model")
     duration = job["duration_seconds"]
-    if type(duration) not in (int, float) or not 4 <= duration <= 15 or int(duration) != duration:
+    if type(duration) not in (int, float) or not MIN_JOB_SECONDS <= duration <= MAX_JOB_SECONDS or int(duration) != duration:
         raise ValueError("these model profiles require an integer duration from 4 to 15 seconds")
     ratio = job["aspect_ratio"]
     if ratio not in ("16:9", "9:16", "1:1", "4:3"):

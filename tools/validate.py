@@ -192,6 +192,20 @@ def validate_board_links(project, story, storyboard):
     return shot_ids, shot_durations, frame_images, registered_images
 
 
+def validate_direction_links(story, shots, direction):
+    shot_ids = [shot["id"] for shot in shots]
+    if unique_ids(direction["shots"], "shot_id", "direction") != shot_ids:
+        raise ValueError("direction: shot IDs must match storyboard order")
+    scenes_by_id = {scene["id"]: scene for scene in story["scenes"]}
+    for shot, directed in zip(shots, direction["shots"]):
+        states = directed["blocking"]["prop_states"]
+        if set(unique_ids(states, "prop_id", "prop states")) != set(shot["prop_ids"]):
+            raise ValueError(f"{shot['id']}: prop states must match shot props")
+        for state in states:
+            if "holder_id" in state and state["holder_id"] not in scenes_by_id[shot["scene_id"]]["character_ids"]:
+                raise ValueError(f"{shot['id']}: unknown prop holder in scene")
+
+
 def validate_bundle(bundle, *, require_image_roles=False):
     schema = json.loads(SCHEMA.read_text())
     validate_shape(bundle, schema, schema)
@@ -200,16 +214,7 @@ def validate_bundle(bundle, *, require_image_roles=False):
     shots = bundle["storyboard"]["shots"]
     shot_ids, shot_durations, frame_images, registered_images = validate_board_links(
         project, story, bundle["storyboard"])
-    if unique_ids(bundle["direction"]["shots"], "shot_id", "direction") != shot_ids:
-        raise ValueError("direction: shot IDs must match storyboard order")
-    scenes_by_id = {scene["id"]: scene for scene in story["scenes"]}
-    for shot, directed in zip(shots, bundle["direction"]["shots"]):
-        states = directed["blocking"]["prop_states"]
-        if set(unique_ids(states, "prop_id", "prop states")) != set(shot["prop_ids"]):
-            raise ValueError(f"{shot['id']}: prop states must match shot props")
-        for state in states:
-            if "holder_id" in state and state["holder_id"] not in scenes_by_id[shot["scene_id"]]["character_ids"]:
-                raise ValueError(f"{shot['id']}: unknown prop holder in scene")
+    validate_direction_links(story, shots, bundle["direction"])
     generation = bundle["generation"]
     profile = generation["profile"]
     jobs = generation["jobs"]

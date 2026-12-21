@@ -1,21 +1,21 @@
 ---
 name: pooo-direction
-description: Direct a storyboard with coherent staging, cinematography, performance, sound and continuity.
+description: Direct a storyboard with staging, camera, performance, sound, independent continuity review and a production feasibility handoff.
 ---
 
 # Direction
 
-Read and follow [the shared output rules](../output.md) to choose the task folder and save results.
+Follow [output rules](../output.md) and [external inputs and references](../external-input.md). Read project, story, storyboard, direction and linked definitions in ../../contracts/production.schema.json. Work from the selected storyboard and its matching timed story. Read editorial-timeline.json when available. Keep source frames, action order, dialogue, timing, IDs and prop lists locked. For missing timing, distinguish inferred performance choices from observed or approved timings. Never silently substitute an earlier story budget.
 
-For external input, follow [the input rules](../external-input.md) to prepare the storyboard, story and project context.
+## Stage and rehearse
 
-Read `$defs.direction`, `$defs.storyboard`, `$defs.story` and `$defs.project` in ../../contracts/production.schema.json.
+1. Before choosing lenses, draw a verbal scene map. Establish the axis, camera side, screen positions, actor reach, entrances, exits, eyelines, support surfaces, reflective planes and motivated light. Record reference locks by asset ID and distinguish unseen details from reversible design choices. Re-establish on a motivated axis change or time jump.
+2. Decide what must register first and what changes the viewer's understanding. Test the opening muted. Rehearse at playback speed in the requested aspect ratio. For each decisive action locate subject, contact and consequence in the frame. Check occlusion, scale, depth, focus travel, camera path and time to settle. If multiple planes compete, prioritize one and motivate the others with sound, silhouette or a held result. Do not hide necessary evidence. Try simpler staging before requesting a new cut. Test long holds for changing attention and short shots for recognition. No fixed shot count, lens or length.
+3. Walk the action through each join, including offscreen possessions and returns. Track support, free hands, weight, facing, gaze, direction of force, wardrobe, light and the state of distinct copies. Check first and last frames against the action, not just the prose states. Do not replay an established result. Ask whether added handling makes sense for the actor's present goal. An unshown transfer needs evidence that it fits. Do not fix contradictory sources by asserting a new fact.
+4. Give each shot a playable performance tied to actual moves, framing, angle, camera movement, light and focus. Name the precise outgoing cue, matched continuation, deliberate reset or final hold. Record blocking and each listed prop in blocking.prop_states. Use holder_id for an unambiguous holder at exit. Explain joint, changing or unheld states in prose. Do not fabricate IDs. Record ambience, effects and music ("无" when absent). Check lines spanning cuts once, audible cues against visible reactions and tails against the next scene. Preserve the exact words in the editorial handoff. Keep precise subtitles, compositing, mix, grade and final cut points out of generated imagery.
 
-1. Establish the scene's action axis, character positions, entrances, exits and motivated light sources. Maintain screen direction and eyelines across cuts.
-2. For each shot, tie framing, angle, movement, lighting and focus to its specific purpose. Show geography before a spatially complex action, or isolate a clue before revealing its source. Hold still when the performance carries the change.
-3. Give playable performance actions and timing. Track posture and position against storyboard start/end states. Record each shot prop in `blocking.prop_states` with its state and holder ID when applicable.
-4. Record blocking, ambience, effects, music and the outgoing transition. Use "无" for absent sound or music. Carry dialogue from the story without rewriting it.
-5. Compare each exit to the next entry against [reference decisions](../external-input.md#reference-decisions-also-for-existing-pooo-assets). Check identity, clothes, hand/prop state, screen position, gaze, motion, light and composition. In `transition_out` name the precise cut cue or seamless continuation, motivated reset or final hold. Carry action through a join once. Flag unexplained jumps by shot ID for revision before generation.
-6. Keep precise subtitles, overlays, dialogue timing, sound bridges, grading and final edit points in the editorial handoff. Specify the visible performance that motivates them in direction.
+## Freeze and review
 
-Return `$defs.direction` with one entry per storyboard shot in the same order.
+Use [review.md](review.md) for the handoff format, independent readback and local checks. The creator freezes draft/direction.json and draft/handoff.json. Where authorized use a fresh independent editor with the same input, no earlier directions or draft until the editor has recorded a blind reading. Otherwise label self-review. Repair only director-owned choices, keep unresolved upstream conflicts visible and deliver the reviewed files with limitations. Stop here unless generation is requested.
+
+Return direction.json matching $defs.direction in exact shot order. Never put review fields in production JSON.
