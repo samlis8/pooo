@@ -270,10 +270,7 @@ def check_continuity(windows, timeline, decisions):
                     raise ValueError(f"{key}: {item} transfer needs a matching move")
 
 
-def decision_issues(shot, note, decision, final):
-    """Require the chosen instruction in both files and detect stale alternative wording."""
-    if not decision or not decision[2]:
-        return {}
+def executable_fields(shot, note):
     def strings(value, path):
         if isinstance(value, str):
             yield path, value
@@ -285,6 +282,14 @@ def decision_issues(shot, note, decision, final):
 
     fields = dict(strings(shot, ""))
     fields.update(("handoff." + k, note[k]) for k in NOTES)
+    return fields
+
+
+def decision_issues(shot, note, decision, final):
+    """Require the chosen instruction in both files and detect stale alternative wording."""
+    if not decision or not decision[2]:
+        return {}
+    fields = executable_fields(shot, note)
     issues = {}
     for item, (_, clause, correction, excluded, *_) in decision[2].items():
         for path in ("blocking.positions", "handoff.entry", "handoff.join", "handoff.exit"):
@@ -299,7 +304,120 @@ def decision_issues(shot, note, decision, final):
     return issues
 
 
-def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False):
+def cue_time(phrase):
+    match = re.match(r"(\d+(?:\.\d+)?)\s*(?:秒|s)\s*(?=\S)", phrase)
+    if not match:
+        raise ValueError(f"expected timed action phrase: {phrase}")
+    return float(match[1])
+
+
+def check_playback(timeline, decisions, playback, windows):
+    """Bind the editor's phrases to locked moves before evaluating either take."""
+    if not isinstance(playback, dict) or playback.keys() != decisions.keys():
+        raise ValueError("playback must cover every shot")
+    for i, row in enumerate(timeline["shots"]):
+        key = row["shot_id"]
+        plan = playback[key]
+        moves = row.get("moves", [])
+        if not moves and plan is None:
+            continue
+        cut, reject, beats = plan["cut"], plan["reject"], plan["beats"]
+        phase, _, disputed = decisions[key]
+        if not isinstance(cut, str) or (not i and cut) or (i and (disputed or phase == "impossible") and not text(cut)):
+            raise ValueError(f"{key}: invalid or missing incoming cut")
+        if not isinstance(reject, list) or not all(map(text, reject)) or any(p in cut for p in reject):
+            raise ValueError(f"{key}: conflicting cut instructions")
+        spoken = {r["start_seconds"] for r in row["dialogue_refs"] if r["start_seconds"] >= row["start_seconds"]}
+        covered = set()
+        results = {}
+        for index, kind, cue, result, excluded, *proof in beats:
+            if type(index) is not int or not 0 <= index < len(moves) or kind not in ("hold", "change", "retouch"):
+                raise ValueError(f"{key}: invalid move or action phase")
+            move = moves[index]
+            at = cue_time(cue)
+            start, end = move["start_seconds"], move["end_seconds"]
+            if not start <= at < end or (at != start and at not in spoken) or at in covered:
+                raise ValueError(f"{key}: invalid or duplicate cue {at} for move {index}")
+            covered.add(at)
+            if kind == "hold":
+                if result != "":
+                    raise ValueError(f"{key}: hold cannot create a result")
+            elif cue_time(result) != end:
+                raise ValueError(f"{key}: move {index} result must land at {end}")
+            if results.setdefault(index, (kind, result)) != (kind, result):
+                raise ValueError(f"{key}: contradictory phases for move {index}")
+            if kind == "retouch":
+                if len(proof) != 1:
+                    raise ValueError(f"{key}: retouch requires separation")
+                earlier, quote = proof[0]
+                if type(earlier) is not int or not 0 <= earlier < index or not text(quote) or quote not in moves[earlier]["action"]:
+                    raise ValueError(f"{key}: invalid separation evidence")
+            elif proof:
+                raise ValueError(f"{key}: unexpected separation evidence")
+            if (not isinstance(excluded, list) or not excluded or not all(map(text, excluded))
+                    or any(p in cue or p in result for p in excluded)):
+                raise ValueError(f"{key}: invalid rejected phrasing at {at}")
+        if row["start_seconds"] not in covered:
+            raise ValueError(f"{key}: missing opening action or contact at {row['start_seconds']}")
+        entry = windows[key]["entry"][0]
+        if phase == "impossible" and i:
+            onset = moves[entry]["start_seconds"]
+            if not any(b[0] == entry and cue_time(b[2]) == onset and b[2] in cut for b in beats):
+                raise ValueError(f"{key}: cut must include the disputed move's exact conditional onset cue")
+        if spoken - covered:
+            raise ValueError(f"{key}: missing playback at spoken onset {sorted(spoken - covered)}")
+
+
+def playback_issues(pair, timeline, playback):
+    shots, notes = pair[0]["shots"], pair[1]["shots"]
+    issues = {}
+    fields = {s["shot_id"]: executable_fields(s, notes[s["shot_id"]]) for s in shots}
+
+    def require(key, path, phrase):
+        if phrase not in fields[key][path]:
+            issues.setdefault(key, {})[path] = f"missing playback cue: {phrase}"
+
+    def reject(key, phrases, paths=None):
+        for path in paths or fields[key]:
+            value = fields[key][path]
+            for phrase in phrases:
+                if phrase in value:
+                    issues.setdefault(key, {})[path] = f"stale playback wording: {phrase}"
+
+    for i, shot in enumerate(shots):
+        key = shot["shot_id"]
+        plan = playback[key]
+        if not plan:
+            continue
+        if plan["cut"]:
+            previous = shots[i-1]["shot_id"]
+            for side, paths in ((previous, ("transition_out", "handoff.exit")), (key, ("handoff.join", "handoff.entry"))):
+                for path in paths:
+                    require(side, path, plan["cut"])
+                # The outgoing action may legitimately describe the pre-cut state.
+                reject(side, plan["reject"], paths[:1])
+        ordered = set()
+        for index, kind, cue, result, excluded, *_ in plan["beats"]:
+            ordered.add(cue)
+            if result:
+                ordered.add(result)
+            if index == 0 and kind == "hold" and cue_time(cue) == timeline["shots"][i]["start_seconds"]:
+                require(key, "handoff.entry", cue)
+            reject(key, excluded)
+        positions = []
+        for phrase in sorted(ordered):
+            match = re.search(r"(?<![\d.])" + re.escape(phrase), shot["performance"])
+            if not match:
+                issues.setdefault(key, {})["performance"] = f"missing playback cue: {phrase}"
+            else:
+                positions.append((match.start(), cue_time(phrase)))
+        times = [t for _, t in sorted(positions)]
+        if times != sorted(times):
+            issues.setdefault(key, {})["performance"] = "playback cues out of order"
+    return issues
+
+
+def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False, playback=None):
     """Compare shared camera instructions and distinguish line starts from carries."""
     issues, bridges = {}, []
     rows = {r["shot_id"]: r for r in timeline["shots"]} if timeline else {}
@@ -334,6 +452,9 @@ def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False):
                 missing.append(onset)
         if missing:
             issues.setdefault(key, {})["performance"] = f"missing absolute spoken onset(s): {missing}"
+    if playback:
+        for key, extra in playback_issues(pair, timeline, playback).items():
+            issues.setdefault(key, {}).update(extra)
     return issues, bridges
 
 
@@ -379,11 +500,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("pair", type=Path, nargs="?")
-    for name in ("before", "reading", "audit", "findings", "windows", "continuity"):
+    for name in ("before", "reading", "audit", "findings", "windows", "continuity", "playback"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--blind", action="store_true")
     parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
+    if args.playback and not args.continuity:
+        parser.error("--playback needs --continuity")
     preview = args.continuity and not (args.before or args.findings or args.audit or args.diagnose)
     if args.continuity and not (args.windows and args.reading):
         parser.error("--continuity needs --windows and --reading")
@@ -414,6 +537,7 @@ def main():
                   local_adapter=duration_risks(durations))
     coverage = None
     decisions = None
+    playback = None
     if args.reading:
         reading = read(args.reading)
         check_reading(board, reading)
@@ -425,6 +549,10 @@ def main():
                 decisions = read(args.continuity)
                 check_continuity(windows, log, decisions)
                 report["continuity_checked"] = True
+                if args.playback:
+                    playback = read(args.playback)
+                    check_playback(log, decisions, playback, windows)
+                    report["playback_checked"] = True
 
     def load_pair(folder):
         pair = read(folder / "direction.json"), read(folder / "handoff.json")
@@ -434,7 +562,7 @@ def main():
     if args.pair:
         final = load_pair(args.pair)
         report["blocks"] = {k: v["blocks"] for k, v in final[1]["shots"].items() if v["blocks"]}
-        issues, report["bridges"] = inspect_pair(final, log, coverage, decisions, bool(args.before))
+        issues, report["bridges"] = inspect_pair(final, log, coverage, decisions, bool(args.before), playback)
         report["pair_issues"] = issues
         if args.diagnose:
             check_findings(final, reading, read(args.findings), issues)
@@ -446,7 +574,7 @@ def main():
             if args.findings:
                 if issues:
                     raise ValueError(f"unresolved director/handoff checks: {issues}")
-                original_issues, _ = inspect_pair(before, log, coverage, decisions)
+                original_issues, _ = inspect_pair(before, log, coverage, decisions, playback=playback)
                 check_findings(before, reading, read(args.findings), original_issues, final)
                 report["status"] = "repairs_checked"
     print(json.dumps(report, ensure_ascii=False, indent=2))

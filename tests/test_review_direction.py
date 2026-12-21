@@ -5,6 +5,7 @@ from pathlib import Path
 
 from tools.review_direction import NOTES, check_continuity, check_findings, check_windows, inspect_pair
 from tools.review_direction import check_pair, check_reading, check_revision, check_timeline, duration_risks
+from tools.review_direction import check_playback, playback_issues
 
 
 class DirectionTests(unittest.TestCase):
@@ -229,6 +230,83 @@ class ContinuityTests(unittest.TestCase):
         note['blocks'] = [['storyboard', '右手持票与起态冲突。更正落幅持手']]
         check_findings(before, {'x': ['', '', ['storyboard']]}, findings, issues, pair)
         self.assertFalse(inspect_pair(pair, self.log, decisions=self.decisions, final=True)[0])
+
+
+class PlaybackTests(unittest.TestCase):
+    def setUp(self):
+        self.cut = '门闩解除后才推门，1秒开始推门'
+        self.beat = [0, 'change', '2秒门还在打开', '3秒门全开', ['2秒门已全开']]
+        self.plan = {'a': dict(cut='', reject=[], beats=[[0, 'hold', '0秒仍握把手', '', ['重新触碰把手']]]),
+                     'b': dict(cut=self.cut, reject=['直接穿门'], beats=[
+                         [0, 'change', '1秒开始推门', '3秒门全开', ['1秒门全开']], self.beat])}
+        self.log = dict(shots=[dict(shot_id=k, start_seconds=i,
+                                    moves=[dict(start_seconds=i, end_seconds=3 if i else 1, action='松开把手')],
+                                    dialogue_refs=[dict(start_seconds=2)] if i else [])
+                               for i, k in enumerate('ab')])
+        self.decisions = {'a': ['new', '等', {}], 'b': ['impossible', '门还上锁', {}]}
+        self.shot = dict(shot_id='b', performance='1秒开始推门，2秒门还在打开，3秒门全开')
+        self.pair = (dict(shots=[dict(shot_id='a', performance='0秒仍握把手', transition_out=self.cut), self.shot]),
+                     dict(shots={k: dict.fromkeys(NOTES, self.cut) for k in 'ab'}))
+        self.pair[1]['shots']['a']['entry'] = '0秒仍握把手'
+        self.windows = {k: dict(entry=[0]) for k in 'ab'}
+
+    def check(self):
+        check_playback(self.log, self.decisions, self.plan, self.windows)
+        return playback_issues(self.pair, self.log, self.plan)
+
+    def test_cut_requires_both_sides_and_no_bypass(self):
+        self.assertFalse(self.check())
+        self.pair[0]['shots'][0]['transition_out'] += '，直接穿门'
+        self.pair[1]['shots']['b']['join'] = '推门'
+        self.assertEqual(set(self.check()), {'a', 'b'})
+        self.plan['b']['cut'] = ''
+        with self.assertRaisesRegex(ValueError, 'incoming cut'):
+            self.check()
+
+    def test_disputed_entry_and_performance_must_share_one_proposal(self):
+        self.plan['b']['cut'] = '改为门始终敞开'
+        with self.assertRaisesRegex(ValueError, 'conditional onset'):
+            self.check()
+
+    def test_incoming_restriction_does_not_erase_prior_state(self):
+        self.plan['b']['reject'] = ['仍握把手']
+        self.assertFalse(self.check())
+        self.pair[1]['shots']['b']['join'] += '仍握把手'
+        self.assertIn('handoff.join', self.check()['b'])
+
+    def test_completion_and_speech_have_distinct_times(self):
+        self.beat[3] = '2秒开完'
+        with self.assertRaisesRegex(ValueError, 'result'):
+            self.check()
+        self.beat[3] = '3秒门全开'
+        self.shot['performance'] = '1秒开始推门，3秒门全开，2秒门还在打开'
+        self.assertIn('performance', self.check()['b'])
+        self.plan['b']['beats'].pop()
+        with self.assertRaisesRegex(ValueError, 'spoken onset'):
+            self.check()
+
+    def test_retouch_needs_earlier_separation(self):
+        self.beat[1] = 'retouch'
+        self.beat.append([1, '松开把手'])
+        self.log['shots'][1]['moves'].insert(0, dict(start_seconds=1, end_seconds=2, action='松开把手'))
+        self.log['shots'][1]['moves'][1]['start_seconds'] = 2
+        self.plan['b']['beats'][0][3] = '2秒松开'
+        self.shot['performance'] = '1秒开始推门，2秒松开，2秒门还在打开，3秒门全开'
+        self.beat[0] = 1
+        with self.assertRaisesRegex(ValueError, 'separation'):
+            self.check()
+        self.beat[-1][0] = 0
+        self.assertFalse(self.check())
+
+    def test_sustained_contact_cannot_be_restarted_in_handoff(self):
+        self.assertFalse(self.check())
+        self.pair[1]['shots']['a']['visible'] = '重新触碰把手'
+        self.assertIn('handoff.visible', self.check()['a'])
+
+    def test_silent_opening_cannot_be_skipped(self):
+        self.plan['a']['beats'] = []
+        with self.assertRaisesRegex(ValueError, 'opening'):
+            self.check()
 
 
 class RepairTests(unittest.TestCase):
