@@ -194,18 +194,18 @@ def preflight(reading, original, lines):
             raise ValueError(f"{scene}: compare a shorter positive draft shot with a reason")
 
 
-def transfer_evidence(quote, evidence, draft):
-    if quote in evidence:
-        return True
+def action_quote(quote, draft):
     # A proposed missing action may be introduced by an editorial label.
     # Never shorten an actual draft quote or accept just part of the proposal.
     label, sep, action = quote.replace("：", ":", 1).partition(":")
     action = action.strip()
-    return (bool(sep and action) and label.strip().casefold() in {"补充", "需补", "add action"}
-            and action in evidence and not any(action in shot["action"] for shot in draft["shots"]))
+    if (sep and action and label.strip().casefold() in {"补充", "需补", "add action"}
+            and not any(action in shot["action"] for shot in draft["shots"])):
+        return action
+    return quote
 
 
-def check_pace(reading, timeline):
+def check_pace(reading, timeline, original):
     """Resolve independent visual anchors across cuts, including dialogue bridges."""
     rows = timeline["shots"]
     moves = [(i, move) for i, row in enumerate(rows) for move in row["moves"]]
@@ -221,6 +221,7 @@ def check_pace(reading, timeline):
         checks = []
         previous = Decimal(0)
         for quote, minimum, reason in reading["minimums"]:
+            quote = action_quote(quote, original)
             shot, move = locate(quote)
             start, end = seconds(move["start_seconds"]), seconds(move["end_seconds"])
             if start < previous:
@@ -233,11 +234,12 @@ def check_pace(reading, timeline):
         timeline["performance"] = checks
 
     for first, second in reading["splits"]:
-        if locate(first)[0] >= locate(second)[0]:
+        if locate(action_quote(first, original))[0] >= locate(action_quote(second, original))[0]:
             raise ValueError(f"split competing images in order: {first} / {second}")
     results = []
     for bid, idx, quote, delay in reading["responses"]:
         line = lines[bid, idx]
+        quote = action_quote(quote, original)
         start, end = map(seconds, (line["start_seconds"], line["end_seconds"]))
         shot, move = locate(quote)
         onset = seconds(move["start_seconds"])
@@ -269,7 +271,7 @@ def check_reading(reading, original, plan, timeline):
             if quote is None:
                 continue
             key, idx, relation, _ = plan["sync"][bid][i]
-            if not text(quote) or relation != "after" or quote not in moves[key, idx]["action"]:
+            if not text(quote) or relation != "after" or action_quote(quote, original) not in moves[key, idx]["action"]:
                 raise ValueError(f"{bid} line {i}: must start after completed move containing {quote!r}")
     # Independently inferred sources protect the first transfer as well as
     # later ones. Keep distinct instances even when two copies look alike.
@@ -277,10 +279,10 @@ def check_reading(reading, original, plan, timeline):
     for i, (item, op, source, destination, quote) in enumerate(reading["transfers"]):
         found = next((x for x in remaining if x[0] == item), None)
         if (not found or found[3:6] != [op, source, destination]
-                or not transfer_evidence(quote, found[6], original)):
+                or action_quote(quote, original) not in found[6]):
             raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
         if "motives" in reading:
-            cause, _ = reading["motives"][i]
+            cause = action_quote(reading["motives"][i][0], original)
             evidence = [m for m in moves.values() if cause in m["action"]]
             transfer = moves[found[1], found[2]]
             if (len(evidence) != 1 or evidence[0]["action"].count(cause) != 1
@@ -290,7 +292,7 @@ def check_reading(reading, original, plan, timeline):
     if remaining:
         raise ValueError(f"unreviewed custody steps: {remaining}")
     if "responses" in reading:
-        check_pace(reading, timeline)
+        check_pace(reading, timeline, original)
 
 
 def review(project, story, board, plan, *, working=False):

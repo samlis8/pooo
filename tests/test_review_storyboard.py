@@ -578,3 +578,17 @@ class PaceTests(unittest.TestCase):
             self.reading['responses'][0][-1] = window
             with self.assertRaises(ValueError):
                 self.check()
+
+    def test_proposed_performance_is_checked_without_copying_editorial_label(self):
+        self.performance()
+        self.board['shots'][0]['action'] = '梅放下杯子。'
+        for entry in [self.reading['minimums'][1], self.reading['responses'][0]]:
+            entry[entry.index('拿起杯子')] = '需补: 拿起杯子'
+        self.reading['responses'][0][-1] = [0, 1, '已准备好']
+        frozen = copy.deepcopy(self.reading)
+        self.check()
+        self.assertEqual(self.reading, frozen)
+        self.assertEqual(self.log['responses'][0]['action'], '拿起杯子')
+        self.reading['responses'][0][2] += '并喝水'
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            self.check()
