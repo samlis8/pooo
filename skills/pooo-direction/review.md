@@ -28,6 +28,20 @@ Use a separate handoff.json next to each direction.json. Example shape for one s
 
 ## Independent editor
 
+Run the three SKILL.md reconciliation checks independently. During blind reading, quote the first frame in reading or the test and compare it to the first **state change**, skipping any opening hold. Name the state already achieved and what remains possible. For props, compare the previous exit, stated entry, pictured entry and exit separately, including unlisted but visible props. Identify the actual interval and free hand for any proposed transfer. If the only solution changes a locked claim, freeze storyboard as an owner. State why any apparent repetition is a continuation, reset or conflict.
+
+For timed moves, also freeze windows.json **before seeing the draft**, one object per shot:
+
+```json
+{"x":{"entry":[1,"before","hand above the lever"],"move":"press the lever","control":[["key","left","left","right",2]],"results":[2]}}
+```
+
+- entry = [zero-based move index, before/continue/reset/conflict, complete literal first-frame description]. Copy the full selected move action into move. Before freezing, compare both complete sentences side by side, including their last clauses. Say what changes from the photograph to the named move result in reading. A time jump before the first image cannot explain a second arrival after it. If only a hold is possible but the timed verb demands a new arrival, mark conflict. Use continue for an established state or a hold.
+- control = one row per continuing or transferred physical item requiring tracking, including items missing from registration. For each custody item use its exact ID and the first source and last destination labels, preserving them across intervening shots. Include every previously tracked item listed again in prop_ids and every item taken into personal control in the immediately preceding shot, even if offscreen or unregistered. Include all custody events. If the timeline lacks custody metadata for a transfer, use [move index, exact move action excerpt] as proof. For a jump followed by a transfer use ["jump", transfer proof]. [item, previous exit, entry, exit, proof]. Use consistent short labels for hands or surfaces. Use null for unknown previous possession. Proof is "same" for unchanged control, "jump" for an evidenced break (justify in reading), "conflict" for incompatible claims, or a zero-based move index for the last transfer inside this shot. For multiple transfers also trace every intermediate step in reading. Never use the next move to explain a different entry. For conflicts record the last defensible control and detail the disputed states in reading. Both conflict types require storyboard ownership.
+- results = indices of decisive moves whose completed result is to be shown, especially the last physical change before a hold or cut. Exclude established states and deliberate withholding with explanation in reading. Use [] if none. For shots without timed moves use null instead of the whole object. Without timed moves do these checks in prose and never invent precise times.
+
+At diagnosis compare these frozen choices to performance, blocking, camera_movement, focus, transition_out and handoff. For every result require its **absolute move end** (number followed by 秒 or s) in camera_movement as the point through which to cover the action, including static shots. Describe the approach separately. An early visible milestone within a composite move is allowed with evidence, but keep coverage through the declared end. Replace any conflicting timing in all affected fields. Check for unearned holds and departures even when the correct number occurs elsewhere. Recheck on the final pair. Include --windows windows.json at blind, diagnosis and final checks for new timed reviews. Legacy invocations remain supported.
+
 1. With only the inputs, write reading.json keyed by every shot ID. Each value is [short exact quote from the storyboard action, purpose, boundary or frame description, concrete staging or editorial test, list of mandatory unresolved owners]. Use a single quote string as the first element. Example: `{"x":["opens the box","Can the hand reach the lid while holding the bag?",[]]}`. Blindly trace the joins, positions, gaze, movement, light, hands, contact, foreground occlusion and dialogue against move times. Consider each scene's attention curve, effects and sound as a whole. Reserve mandatory owners for conflicts apparent from the locked inputs alone that direction cannot fix. Do not require an owner for every risk. Freeze the reading before seeing either draft file.
    For every join read the preceding exit, current start_state, BOTH frame descriptions and current prop_ids side by side. Trace which limb is available and where each continuing item actually is. Compare actions with voice onsets, not just shot boundaries. Check that a stated result already present at entry is not played twice. Before reserving a mandatory block, try the strongest lawful explanation: a time jump, a continuous action spanning the cut, an established offscreen space, or a single carried sound. Require evidence of time and physical possibility. A cut alone cannot move a prop between occupied hands. Freeze mandatory owners only for real source conflicts.
 
@@ -47,13 +61,13 @@ Use a separate handoff.json next to each direction.json. Example shape for one s
 
    Write audit.json keyed by shot ID. Each value is [verdict, evidence and disposition], e.g. `{"x":["revised","The latch turns under the line now, and the camera holds through the cut."]}`. Use revised for any change to direction or handoff, kept otherwise. Cite what was verified on kept shots. Update the affected shots for any scene map change. Keep the draft, reading and diagnosis unchanged, including through retries.
 
-4. Use the input directory with project.json, matching story.json, storyboard.json and optional editorial-timeline.json. Run from the project root:
+4. Use the input directory with project.json, matching story.json, storyboard.json and optional editorial-timeline.json. Run from the project root. Omit --windows and its path if no timed moves exist:
 
 ```sh
-python3 tools/review_direction.py input --blind --reading reading.json
+python3 tools/review_direction.py input --blind --reading reading.json --windows windows.json
 python3 tools/review_direction.py input draft
-python3 tools/review_direction.py input draft --diagnose --reading reading.json --findings findings.json
-python3 tools/review_direction.py input final --before draft --reading reading.json --findings findings.json --audit final/audit.json
+python3 tools/review_direction.py input draft --diagnose --reading reading.json --findings findings.json --windows windows.json
+python3 tools/review_direction.py input final --before draft --reading reading.json --findings findings.json --windows windows.json --audit final/audit.json
 ```
 
    The draft report lists missing anchors and computed sound bridges. When timing is available, give each spoken onset in absolute numeric seconds in performance. Never repeat a carried line as a new onset. The diagnosis check requires known mechanical mismatches to be targeted. Final checks require the exact camera prefix, onset anchors, removal of cited bad clauses, audited changes and the declared block owners. Use --findings for every new review. Older reviews without it retain legacy validation only. Preserve failed check evidence and correct the underlying issue. Report actual direction repairs, handoff-only changes, unchanged shots and unresolved issues separately. Without tool access do this manually and disclose the gap. No script proves meaning, independent authorship, camera feasibility or finished media.

@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.review_direction import check_findings, inspect_pair
+from tools.review_direction import check_findings, check_windows, inspect_pair
 from tools.review_direction import check_pair, check_reading, check_revision, check_timeline, duration_risks
 
 
@@ -75,6 +75,88 @@ class DirectionTests(unittest.TestCase):
             row['moves'] = [dict(move, **patch)]
             with self.assertRaises(ValueError):
                 check_timeline(self.story, self.board, log)
+
+
+class WindowTests(unittest.TestCase):
+    def setUp(self):
+        self.board = dict(shots=[dict(id=k, keyframes=[dict(moment='start', description='车票在左手')])
+                                 for k in 'xy'])
+        self.reading = {k: ['车票', '换手？', []] for k in 'xy'}
+        self.windows = {k: dict(entry=[0, 'continue', '车票在左手'], move='停住', control=[
+            ['ticket', None if k == 'x' else 'L', 'L', 'L', 'same']], results=[]) for k in 'xy'}
+        self.log = dict(shots=[dict(moves=[dict(action='停住', end_seconds=i+1)]) for i in range(2)])
+
+    def check(self):
+        return check_windows(self.board, self.log, self.reading, self.windows)
+
+    def test_established_frame_versus_replay(self):
+        self.check()
+        self.windows['y']['entry'][1] = 'conflict'
+        with self.assertRaisesRegex(ValueError, 'owner'):
+            self.check()
+        self.reading['y'][2].append('storyboard')
+        self.check()
+        self.windows['y']['entry'][2] = '在右手'
+        with self.assertRaisesRegex(ValueError, 'first-frame'):
+            self.check()
+
+    def test_transfer_cannot_jump_back_across_cut(self):
+        row = self.windows['y']['control'][0]
+        row[2:] = ['R', 'R', 'same']
+        with self.assertRaisesRegex(ValueError, 'at cut'):
+            self.check()
+        row[-1] = 'jump'
+        self.check()
+        self.log['shots'][1]['moves'].append(dict(action='换手', end_seconds=3, custody=[
+            dict(item='ticket', source='L', destination='R')]))
+        row[2:] = ['L', 'R', 0]
+        with self.assertRaisesRegex(ValueError, 'expected control'):
+            self.check()
+        row[-1] = 1
+        self.check()
+        row[1] = 'R'
+        with self.assertRaisesRegex(ValueError, 'previous exit'):
+            self.check()
+
+    def test_partial_frame_or_wrong_move_is_not_evidence(self):
+        self.windows['y']['entry'][2] = '车票'
+        with self.assertRaisesRegex(ValueError, 'first-frame'):
+            self.check()
+        self.windows['y']['entry'][2] = '车票在左手'
+        self.windows['y']['move'] = '跑开'
+        with self.assertRaisesRegex(ValueError, 'incoming move'):
+            self.check()
+
+    def test_held_item_absent_from_next_registration(self):
+        self.windows['x']['control'][0][2:] = ['counter', '@a:left', 0]
+        self.log['shots'][0]['moves'][0]['custody'] = [
+            dict(item='ticket', source='counter', destination='@a:left')]
+        self.windows['y']['control'] = []
+        with self.assertRaisesRegex(ValueError, 'missing continuing control'):
+            self.check()
+        self.windows['y']['control'] = [['ticket', '@a:left', '@a:left', '@a:left', 'same']]
+        self.check()
+
+    def test_action_only_transfer_requires_evidence(self):
+        row = self.windows['y']['control'][0]
+        row[3:] = ['R', [0, '交到右手']]
+        with self.assertRaisesRegex(ValueError, 'transfer quote'):
+            self.check()
+        self.windows['y']['move'] = self.log['shots'][1]['moves'][0]['action'] = '交到右手'
+        self.check()
+
+    def test_early_arrival_must_cover_the_finish(self):
+        self.windows['y']['results'] = [0]
+        coverage = self.check()
+        shot = dict(shot_id='y', performance='夹票')
+        note = {}
+        pair = dict(shots=[shot]), dict(shots={'y': note})
+        log = dict(shots=[dict(shot_id='y', dialogue_refs=[])])
+        for camera, early in [('1.6秒停在成品，2倍镜', True), ('1.6秒到手边，拍到2.0秒', False)]:
+            shot['camera_movement'] = camera
+            note['capture'] = camera + ' | 手部'
+            issues, _ = inspect_pair(pair, log, coverage)
+            self.assertEqual('camera_movement' in issues.get('y', {}), early)
 
 
 class RepairTests(unittest.TestCase):

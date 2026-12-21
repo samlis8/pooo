@@ -141,7 +141,85 @@ def check_revision(before, final, reading, audit):
     return changes
 
 
-def inspect_pair(pair, timeline):
+def check_windows(board, timeline, reading, windows):
+    """Validate an editor's blind interpretations against frame and move evidence."""
+    if not timeline or not isinstance(windows, dict) or set(windows) != set(reading):
+        raise ValueError("windows need a timeline and every shot")
+    last = {}
+    acquired = set()
+    coverage = {}
+    for shot, row in zip(board["shots"], timeline["shots"]):
+        key = shot["id"]
+        moves = row.get("moves", [])
+        window = windows[key]
+        if not moves and window is None:
+            last.clear()
+            acquired.clear()
+            continue
+        if not isinstance(window, dict):
+            raise ValueError(f"{key}: missing window")
+
+        def index(i):
+            return type(i) is int and 0 <= i < len(moves)
+
+        first = next((f["description"] for f in shot["keyframes"] if f["moment"] == "start"), "")
+        i, state, quote = window["entry"]
+        if (not index(i) or state not in ("before", "continue", "reset", "conflict")
+                or not text(quote) or quote != first):
+            raise ValueError(f"{key}: invalid first-frame evidence")
+        if window.get("move") != moves[i]["action"]:
+            raise ValueError(f"{key}: compare the full incoming move against the full first frame")
+        conflict = state == "conflict"
+        transfers = {}
+        broken = set()
+        for j, move in enumerate(moves):
+            for event in move.get("custody", []):
+                item = event["item"]
+                if item in transfers and transfers[item][1] != event["source"]:
+                    broken.add(item)
+                origin = transfers[item][0] if item in transfers else event["source"]
+                transfers[item] = (origin, event["destination"], j)
+        seen = set()
+        for item, prior, start, end, proof in window["control"]:
+            if not all(map(text, (item, start, end))) or item in seen:
+                raise ValueError(f"{key}: invalid control row")
+            seen.add(item)
+            if item in last and prior != last[item]:
+                raise ValueError(f"{key}: {item} previous exit is {last[item]}")
+            if proof == "conflict":
+                conflict = True
+            else:
+                jump = proof == "jump" or (isinstance(proof, list) and len(proof) == 2 and proof[0] == "jump")
+                if prior is not None and prior != start and not jump:
+                    raise ValueError(f"{key}: {item} changes at cut")
+                if jump and isinstance(proof, list):
+                    proof = proof[1]
+                if item in transfers:
+                    if item in broken or not index(proof) or transfers[item] != (start, end, proof):
+                        raise ValueError(f"{key}: {item} expected control {transfers[item]}")
+                elif isinstance(proof, list) and len(proof) == 2:
+                    j, evidence = proof
+                    if not index(j) or not text(evidence) or evidence not in moves[j]["action"]:
+                        raise ValueError(f"{key}: {item} missing transfer quote")
+                elif proof not in ("same", "jump") or start != end:
+                    raise ValueError(f"{key}: {item} no transfer evidence")
+            last[item] = end
+        if set(transfers) - seen:
+            raise ValueError(f"{key}: untracked transfers {sorted(set(transfers) - seen)}")
+        omitted = (acquired | (last.keys() & set(shot.get("prop_ids", [])))) - seen
+        if omitted:
+            raise ValueError(f"{key}: missing continuing control {sorted(omitted)}")
+        acquired = {item for item, (_, place, _) in transfers.items() if place.startswith("@")}
+        if conflict and "storyboard" not in reading[key][2]:
+            raise ValueError(f"{key}: source conflict needs storyboard owner")
+        results = window["results"]
+        if not isinstance(results, list) or not all(map(index, results)):
+            raise ValueError(f"{key}: invalid result move")
+        coverage[key] = [moves[j]["end_seconds"] for j in results]
+    return coverage
+
+
+def inspect_pair(pair, timeline, coverage=None):
     """Compare shared camera instructions and distinguish line starts from carries."""
     issues, bridges = {}, []
     rows = {r["shot_id"]: r for r in timeline["shots"]} if timeline else {}
@@ -154,6 +232,11 @@ def inspect_pair(pair, timeline):
         if key not in rows:
             continue
         row = rows[key]
+        if coverage:
+            times = {Decimal(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*(?:秒|s\b)", shot["camera_movement"])}
+            uncovered = [t for t in coverage.get(key, []) if Decimal(str(t)) not in times]
+            if uncovered:
+                issues.setdefault(key, {})["camera_movement"] = f"cover result through: {uncovered}"
         anchors = {Decimal(x) for x in re.findall(r"\d+(?:\.\d+)?", shot["performance"])}
         missing = []
         for ref in row["dialogue_refs"]:
@@ -209,11 +292,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("pair", type=Path, nargs="?")
-    for name in ("before", "reading", "audit", "findings"):
+    for name in ("before", "reading", "audit", "findings", "windows"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--blind", action="store_true")
     parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
+    if args.windows and not (args.blind or args.findings):
+        parser.error("--windows needs --blind or --findings")
     flags = args.before, args.reading, args.audit
     if args.blind:
         if not args.reading or args.pair or args.before or args.audit or args.findings or args.diagnose:
@@ -237,9 +322,13 @@ def main():
         check_timeline(story, board, log)
     report = dict(status="blind" if args.blind else "draft", timeline_checked=timeline.exists(),
                   local_adapter=duration_risks(durations))
+    coverage = None
     if args.reading:
         reading = read(args.reading)
         check_reading(board, reading)
+        if args.windows:
+            coverage = check_windows(board, log, reading, read(args.windows))
+            report["coverage_through"] = coverage
 
     def load_pair(folder):
         pair = read(folder / "direction.json"), read(folder / "handoff.json")
@@ -249,7 +338,7 @@ def main():
     if args.pair:
         final = load_pair(args.pair)
         report["blocks"] = {k: v["blocks"] for k, v in final[1]["shots"].items() if v["blocks"]}
-        issues, report["bridges"] = inspect_pair(final, log)
+        issues, report["bridges"] = inspect_pair(final, log, coverage)
         report["pair_issues"] = issues
         if args.diagnose:
             check_findings(final, reading, read(args.findings), issues)
@@ -261,7 +350,7 @@ def main():
             if args.findings:
                 if issues:
                     raise ValueError(f"unresolved director/handoff checks: {issues}")
-                check_findings(before, reading, read(args.findings), inspect_pair(before, log)[0], final)
+                check_findings(before, reading, read(args.findings), inspect_pair(before, log, coverage)[0], final)
                 report["status"] = "repairs_checked"
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
