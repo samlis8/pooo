@@ -161,6 +161,17 @@ def preflight(reading, original, lines):
             raise ValueError(f"{scene}: compare a shorter positive draft shot with a reason")
 
 
+def transfer_evidence(quote, evidence, draft):
+    if quote in evidence:
+        return True
+    # A proposed missing action may be introduced by an editorial label.
+    # Never shorten an actual draft quote or accept just part of the proposal.
+    label, sep, action = quote.replace("：", ":", 1).partition(":")
+    action = action.strip()
+    return (bool(sep and action) and label.strip().casefold() in {"补充", "需补", "add action"}
+            and action in evidence and not any(action in shot["action"] for shot in draft["shots"]))
+
+
 def check_reading(reading, original, plan, timeline):
     """Enforce editorial prerequisites chosen before seeing the timing plan."""
     preflight(reading, original, plan["lines"])
@@ -179,7 +190,8 @@ def check_reading(reading, original, plan, timeline):
     remaining = list(plan["custody"])
     for item, op, source, destination, quote in reading["transfers"]:
         found = next((x for x in remaining if x[0] == item), None)
-        if not found or found[3:6] != [op, source, destination] or quote not in found[6]:
+        if (not found or found[3:6] != [op, source, destination]
+                or not transfer_evidence(quote, found[6], original)):
             raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
         remaining.remove(found)
     if remaining:

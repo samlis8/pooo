@@ -439,3 +439,23 @@ class BoardReviewTests(unittest.TestCase):
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertNotIn('Traceback', result.stderr)
+
+    def test_proposed_transfer_label_cannot_replace_action_evidence(self):
+        reading = self.edit_case()
+        draft = copy.deepcopy(self.board)
+        draft['shots'][0]['action'] = '梅在桌边等候。'
+        log = self.run_review()[1]
+        for proposal in ('补充：放下杯子', 'Add action: 放下杯子'):
+            reading['transfers'][0][-1] = proposal
+            check_reading(reading, draft, self.plan, log)
+        for proposal in ('禁止：放下杯子', '补充：拿起杯子', '补充：放下杯子后转身', '空白：'):
+            reading['transfers'][0][-1] = proposal
+            with self.assertRaisesRegex(ValueError, 'missing release'):
+                check_reading(reading, draft, self.plan, log)
+        reading['transfers'][0][-1] = '补充：放下杯子'
+        with self.assertRaisesRegex(ValueError, 'missing release'):
+            check_reading(reading, self.board, self.plan, log)
+        reading['transfers'][0][-1] = '动作：放下杯子'
+        draft['shots'][0]['action'] = '动作：放下杯子'
+        with self.assertRaisesRegex(ValueError, 'missing release'):
+            check_reading(reading, draft, self.plan, log)
