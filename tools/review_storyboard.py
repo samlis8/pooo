@@ -107,21 +107,98 @@ def review(project, story, board, plan):
     return timed, dict(duration_seconds=float(clock), beats=changes, shots=rows)
 
 
+def check_readback(story, board, plan, timeline, audit):
+    """Compare a separate reading of performance cues to the computed edit."""
+    if not isinstance(audit, dict) or audit.keys() != plan["shots"].keys():
+        raise ValueError("audit must cover exactly the planned shots")
+    beats = {b["id"]: b for sc in story["scenes"] for b in sc["beats"]}
+    errors = []
+    for shot, row in zip(board["shots"], timeline["shots"]):
+        key = shot["id"]
+        reading = audit[key]
+        if not isinstance(reading, dict) or set(reading) != {"events", "voices", "issues"}:
+            raise ValueError(f"{key}: expected audit events, voices and issues")
+        events, voices, issues = (reading[k] for k in ("events", "voices", "issues"))
+        if not isinstance(issues, list) or not all(map(text, issues)):
+            raise ValueError(f"{key}: invalid audit issues")
+        errors.extend(f"{key}: {issue}" for issue in issues)
+        sources = [shot["action"], shot["start_state"], shot["end_state"]]
+        sources.extend(frame["description"] for frame in shot["keyframes"])
+
+        def cited(quote):
+            return text(quote) and any(quote in source for source in sources)
+
+        states = plan["shots"][key].get("states", {})
+        if not events and not voices:
+            errors.append(f"{key}: silent shot needs subject or focus evidence")
+        if not isinstance(events, dict) or events.keys() != states.keys():
+            errors.append(f"{key}: audit events must match tracked states {list(states)}")
+        else:
+            action_seen = False
+            for item, (current, target) in states.items():
+                steps = events[item]
+                if not isinstance(steps, list) or not steps:
+                    raise ValueError(f"{key}: missing evidence for {item}")
+                for step in steps:
+                    if not isinstance(step, list) or len(step) not in (3, 4) or not all(map(text, step)):
+                        raise ValueError(f"{key}: invalid step for {item}")
+                    before, quote, after = step[:3]
+                    if before == after and (len(step) == 3 or step[3] in (before, quote)):
+                        errors.append(f"{key}: {item}: can '{quote}' begin with '{before}' "
+                                      "already true? Reconstruct acquisition, release or movement "
+                                      "before explaining a genuine hold.")
+                    action_seen |= quote in shot["action"]
+                    if not cited(quote):
+                        errors.append(f"{key}: missing shot evidence for {item}: {quote}")
+                    if before != current:
+                        errors.append(f"{key}: {item} at {quote} requires {before}, found {current}")
+                    current = after
+                if current != target:
+                    errors.append(f"{key}: {item} ends at {current}, planned {target}")
+
+            if states and not action_seen:
+                errors.append(f"{key}: reconstruct prerequisites from shot action: {shot['action']}")
+
+        expected = []
+        for ref in row["dialogue_refs"]:
+            bid, index = ref["beat_id"], ref["line_index"]
+            phase = "carry" if ref["start_seconds"] < row["start_seconds"] else "start"
+            expected.append([bid, index, beats[bid]["dialogue"][index]["speaker_id"], phase])
+        if not isinstance(voices, list):
+            raise ValueError(f"{key}: invalid voices")
+        for cue in voices:
+            if (not isinstance(cue, list) or len(cue) != 5 or type(cue[1]) is not int
+                    or not cited(cue[4])):
+                raise ValueError(f"{key}: invalid voice cue or missing shot evidence: {cue}")
+        actual = [cue[:4] for cue in voices]
+        if actual != expected:
+            errors.append(f"{key}: performed {actual}, scheduled {expected}")
+    if errors:
+        raise ValueError("\n".join(errors))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("project", "story", "storyboard", "plan", "out"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--audit", type=Path, help="Independent action and speech readback")
     args = parser.parse_args()
     try:
         project, story, board, plan = [json.loads(p.read_text()) for p in
                                        (args.project, args.story, args.storyboard, args.plan)]
         timed, timeline = review(project, story, board, plan)
+        if args.audit:
+            check_readback(story, board, plan, timeline, json.loads(args.audit.read_text()))
         preview = render(timed, board, timeline)
+        if not args.audit:
+            preview = preview.replace("<main>", "<main><strong>草稿 · 未复审动作和对白</strong> ", 1)
         args.out.mkdir(parents=True, exist_ok=False)
         for name, data in (("story-timed", timed), ("editorial-timeline", timeline)):
             (args.out / (name + ".json")).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         (args.out / "storyboard.html").write_text(preview)
-        print(f"{len(timeline['shots'])} shots, {timeline['duration_seconds']} seconds")
+        status = "readback_checked" if args.audit else "draft"
+        (args.out / "review-status.json").write_text(json.dumps({"status": status}) + "\n")
+        print(f"{status}: {len(timeline['shots'])} shots, {timeline['duration_seconds']} seconds")
     except (OSError, ValueError) as error:
         parser.exit(1, f"Storyboard review failed: {error}\n")
 

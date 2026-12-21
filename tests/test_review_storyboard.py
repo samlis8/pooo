@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from tools.prepare_storyboard import working_story
-from tools.review_storyboard import review
+from tools.review_storyboard import check_readback, review
 from tools.storyboard_preview import render
 from tools.validate import validate_bundle
 
@@ -97,6 +97,8 @@ class BoardReviewTests(unittest.TestCase):
                 path.write_text(json.dumps(obj))
             cmd = [sys.executable, ROOT/'tools/review_storyboard.py', *paths]
             subprocess.run(cmd, check=True, capture_output=True)
+            self.assertIn('草稿', (paths[-1]/'storyboard.html').read_text())
+            self.assertEqual(json.loads((paths[-1]/'review-status.json').read_text())['status'], 'draft')
             target = paths[-1]/'story-timed.json'
             self.assertEqual(json.loads(target.read_text()), self.story)
             self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
@@ -127,3 +129,102 @@ class BoardReviewTests(unittest.TestCase):
         self.assertEqual(html.count('&lt;script&gt;'), 2)
         self.assertEqual(html.count('承接上镜'), 1)
         self.assertIn('1.1–5.1', html)
+
+    def readback(self, audit):
+        _, timeline = self.run_review()
+        check_readback(self.story, self.board, self.plan, timeline, audit)
+
+    def test_unchanged_labels_hide_an_impossible_action(self):
+        self.shot['action'] = '梅从桌上拿起票，举在手里。'
+        self.plan['shots']['shot_1']['states'] = {'ticket': ['held', 'held']}
+        event = ['table', '从桌上拿起票', 'held']
+        audit = {'shot_1': dict(events={'ticket': [event]}, voices=[], issues=[])}
+        self.shot['start_state'] = '票在手上'
+        stale = {'shot_1': dict(events={'ticket': [['held', '票在手上', 'held', '手指没有移动']]}, voices=[], issues=[])}
+        with self.assertRaisesRegex(ValueError, 'reconstruct prerequisites'):
+            self.readback(stale)
+        self.run_review()  # Label equality alone misses the contradiction.
+        with self.assertRaisesRegex(ValueError, 'requires table, found held'):
+            self.readback(audit)
+        self.shot['action'] = '梅把票放上桌，随后从桌上拿起票，举在手里。'
+        steps = audit['shot_1']['events']['ticket']
+        steps.insert(0, ['held', '把票放上桌', 'table'])
+        self.readback(audit)
+        steps[0][-1] = 'drawer'
+        with self.assertRaisesRegex(ValueError, 'found drawer'):
+            self.readback(audit)
+        steps[0][-1] = 'table'
+        event[-1] = 'pocket'
+        with self.assertRaisesRegex(ValueError, 'ends at pocket'):
+            self.readback(audit)
+        event[-1] = 'held'
+        self.shot['action'] = '梅一直握着票。'
+        with self.assertRaisesRegex(ValueError, 'missing shot evidence'):
+            self.readback(audit)
+
+    def test_voices_follow_actual_intersections_and_speaker(self):
+        self.split()
+        self.a['dialogue'] = [dict(speaker_id='mei', text='等我', tone='急', duration_seconds=1)]
+        self.plan['lines'][self.a['id']] = [0.1]
+        self.shot['action'] = '梅隔着车窗喊话'
+        self.board['shots'][1]['action'] = '车开动了'
+        cue = [self.a['id'], 0, 'mei', 'start', '车开动了']
+        audit = {'shot_1': dict(events={}, voices=[], issues=[]),
+                 'next': dict(events={}, voices=[cue], issues=[])}
+        with self.assertRaisesRegex(ValueError, 'shot_1: performed'):
+            self.readback(audit)
+        self.plan['lines'][self.a['id']] = [1.1]
+        self.plan['shots']['shot_1']['states'] = {'mei': ['window', 'window']}
+        audit['shot_1']['events']['mei'] = [['window', '隔着车窗', 'window', '她只喊话，没有走动']]
+        self.readback(audit)  # Starts precisely on the cut.
+        self.plan['lines'][self.a['id']] = [0.6]
+        audit['shot_1']['voices'] = [[*cue[:4], '喊话']]
+        with self.assertRaisesRegex(ValueError, 'next: performed'):
+            self.readback(audit)
+        cue[3] = 'carry'
+        self.readback(audit)
+        cue[2] = 'driver'
+        with self.assertRaisesRegex(ValueError, 'driver'):
+            self.readback(audit)
+        cue[2] = 'mei'
+        cue[4] = '喊话'
+        with self.assertRaisesRegex(ValueError, 'missing shot evidence'):
+            self.readback(audit)
+
+    def test_readback_coverage_and_explicit_omission(self):
+        self.split()
+        audit = {k: dict(events={}, voices=[], issues=[]) for k in self.plan['shots']}
+        with self.assertRaisesRegex(ValueError, 'silent shot needs'):
+            self.readback(audit)
+        with self.assertRaisesRegex(ValueError, 'cover exactly'):
+            self.readback({})
+        for key, state in [('shot_1', 'home'), ('next', 'station')]:
+            self.plan['shots'][key]['states'] = {'mei': [state, state]}
+            audit[key]['events']['mei'] = [[state, '梅', state]]
+        self.plan['shots']['next']['reset'] = {'mei': '翌日，旅途省略'}
+        with self.assertRaisesRegex(ValueError, 'already true'):
+            self.readback(audit)
+        for item in audit.values():
+            item['events']['mei'][0].append('走动未离开所在场所')
+        self.readback(audit)
+        audit['next']['events'].clear()
+        with self.assertRaisesRegex(ValueError, 'tracked states'):
+            self.readback(audit)
+
+    def test_cli_unresolved_conflict_creates_no_output(self):
+        self.plan['shots']['shot_1']['states'] = {'mei': ['entrance', 'lamp']}
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = [Path(tmp)/k for k in ['p', 's', 'b', 'plan', 'out']]
+            for path, obj in zip(paths, (self.project, self.story, self.board, self.plan)):
+                path.write_text(json.dumps(obj))
+            audit = Path(tmp)/'audit.json'
+            cmd = [sys.executable, ROOT/'tools/review_storyboard.py', *paths, '--audit', audit]
+            for issues in [['动作与落幅冲突'], []]:
+                audit.write_text(json.dumps({'shot_1': dict(events={'mei': [['entrance', '抬头看灯', 'lamp']]}, voices=[], issues=issues)}))
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(bool(issues)))
+                self.assertEqual(paths[-1].exists(), not issues)
+                if issues:
+                    self.assertIn(issues[0], result.stderr)
+            self.assertEqual(json.loads((paths[-1]/'review-status.json').read_text())['status'],
+                             'readback_checked')
