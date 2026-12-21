@@ -130,8 +130,21 @@ def custody_chain(rows, transfers):
 
 def preflight(reading, original, lines):
     """Check the editor's first reading without opening the timing plan."""
-    if not isinstance(reading, dict) or set(reading) != {"ends", "transfers", "trim"}:
+    legacy = {"ends", "transfers", "trim"}
+    if not isinstance(reading, dict) or set(reading) not in (legacy, legacy | {"responses", "splits"}):
         raise ValueError("reading requires ends, transfers and trim")
+    if "responses" in reading:
+        if not isinstance(reading["responses"], list) or not isinstance(reading["splits"], list):
+            raise ValueError("responses and splits must be lists")
+        for cue in reading["responses"]:
+            if (not isinstance(cue, list) or len(cue) != 4 or not text(cue[0])
+                    or type(cue[1]) is not int or not 0 <= cue[1] < len(lines.get(cue[0], []))
+                    or not text(cue[2]) or (cue[3] is not None and not text(cue[3]))):
+                raise ValueError(f"invalid response: {cue}")
+        for pair in reading["splits"]:
+            if (not isinstance(pair, list) or len(pair) != 2
+                    or not all(map(text, pair)) or pair[0] == pair[1]):
+                raise ValueError(f"invalid split: {pair}")
     ends, transfers, trims = (reading[k] for k in ("ends", "transfers", "trim"))
     if not isinstance(ends, dict) or ends.keys() != lines.keys():
         raise ValueError("ends must cover every speaking beat")
@@ -172,6 +185,39 @@ def transfer_evidence(quote, evidence, draft):
             and action in evidence and not any(action in shot["action"] for shot in draft["shots"]))
 
 
+def check_pace(reading, timeline):
+    """Resolve independent visual anchors across cuts, including dialogue bridges."""
+    rows = timeline["shots"]
+    moves = [(i, move) for i, row in enumerate(rows) for move in row["moves"]]
+    lines = {(r["beat_id"], r["line_index"]): r for row in rows for r in row["dialogue_refs"]}
+
+    def locate(quote):
+        matches = [(i, m) for i, m in moves if quote in m["action"]]
+        if len(matches) != 1 or matches[0][1]["action"].count(quote) != 1:
+            raise ValueError(f"need a unique move quote: {quote}")
+        return matches[0]
+
+    for first, second in reading["splits"]:
+        if locate(first)[0] >= locate(second)[0]:
+            raise ValueError(f"split competing images in order: {first} / {second}")
+    results = []
+    for bid, idx, quote, delay in reading["responses"]:
+        line = lines[bid, idx]
+        start, end = map(seconds, (line["start_seconds"], line["end_seconds"]))
+        shot, move = locate(quote)
+        onset = seconds(move["start_seconds"])
+        if onset < start or (onset > end and delay is None):
+            raise ValueError(f"{bid} line {idx}: response at {onset} outside cue [{start}, {end}]")
+        if delay is not None:
+            _, obstacle = locate(delay)
+            if not (end < seconds(obstacle["end_seconds"]) == onset
+                    and seconds(obstacle["start_seconds"]) <= end):
+                raise ValueError(f"{bid} line {idx}: delay must visibly cover cue end before response")
+        results.append(dict(beat_id=bid, line_index=idx, shot_id=rows[shot]["shot_id"],
+                            action=quote, gap_seconds=float(onset - end), delay=delay))
+    timeline["responses"] = results
+
+
 def check_reading(reading, original, plan, timeline):
     """Enforce editorial prerequisites chosen before seeing the timing plan."""
     preflight(reading, original, plan["lines"])
@@ -196,6 +242,8 @@ def check_reading(reading, original, plan, timeline):
         remaining.remove(found)
     if remaining:
         raise ValueError(f"unreviewed custody steps: {remaining}")
+    if "responses" in reading:
+        check_pace(reading, timeline)
 
 
 def review(project, story, board, plan, *, working=False):
@@ -402,10 +450,13 @@ def main():
             check_readback(story, board, plan, timeline, audit)
             if args.before:
                 old_board, old_plan = [json.loads(p.read_text()) for p in args.before]
-                review(project, story, old_board, old_plan, working=args.working)
+                _, draft = review(project, story, old_board, old_plan, working=args.working)
                 check_repairs(old_board, old_plan, board, plan, audit)
                 if args.reading:
                     check_reading(json.loads(args.reading.read_text()), old_board, plan, timeline)
+                    if "responses" in timeline:
+                        for before, after in zip(draft["beats"], timeline["beats"]):
+                            after["draft"] = before["proposed"]
         preview = render(timed, board, timeline)
         if not args.audit:
             preview = preview.replace("<main>", "<main><strong>草稿 · 未复审动作和对白</strong> ", 1)

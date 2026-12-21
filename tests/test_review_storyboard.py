@@ -424,6 +424,15 @@ class BoardReviewTests(unittest.TestCase):
                 self.assertEqual(args[-1].exists(), source == '@mei')
             status = json.loads((args[-1]/'review-status.json').read_text())
             self.assertEqual(status['status'], 'reading_checked')
+            timeline = json.loads((args[-1]/'editorial-timeline.json').read_text())
+            self.assertNotIn('responses', timeline)
+            reading.update(responses=[[self.a['id'], 0, '拿起杯子', None]], splits=[])
+            (root/'reading').write_text(json.dumps(reading))
+            cmd[cmd.index(args[-1])] = root/'paced'
+            subprocess.run(cmd, capture_output=True, check=True)
+            timeline = json.loads((root/'paced/editorial-timeline.json').read_text())
+            self.assertEqual(timeline['responses'][0]['gap_seconds'], -1)
+            self.assertEqual([b['draft'] for b in timeline['beats']], [4, 3])
 
     def test_blind_preflight_needs_no_plan_or_original(self):
         reading = self.edit_case()
@@ -459,3 +468,63 @@ class BoardReviewTests(unittest.TestCase):
         draft['shots'][0]['action'] = '动作：放下杯子'
         with self.assertRaisesRegex(ValueError, 'missing release'):
             check_reading(reading, draft, self.plan, log)
+
+class PaceTests(unittest.TestCase):
+    def setUp(self):
+        case = BoardReviewTests()
+        case.setUp()
+        self.reading = case.edit_case()
+        self.reading.update(responses=[[case.a['id'], 0, '拿起杯子', None]], splits=[])
+        self.board, self.plan = case.board, case.plan
+        self.log = case.run_review()[1]
+
+    def check(self):
+        check_reading(self.reading, self.board, self.plan, self.log)
+
+    def test_response_may_overlap_or_meet_end_but_not_leave_dead_air(self):
+        move = self.log['shots'][0]['moves'][1]
+        for start in (1.6, 2.25):
+            move['start_seconds'] = start
+            self.check()
+        for start in (1.24, 2.251):
+            move['start_seconds'] = start
+            with self.assertRaisesRegex(ValueError, 'response'):
+                self.check()
+
+    def test_delay_needs_visible_evidence_in_gap(self):
+        moves = self.log['shots'][0]['moves']
+        moves[1]['start_seconds'] = 3
+        self.reading['responses'][0][-1] = '退缩'
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            self.check()
+        moves.insert(1, dict(start_seconds=1.25, end_seconds=2.7, action='她退缩了。'))
+        with self.assertRaisesRegex(ValueError, 'delay'):
+            self.check()
+        moves[1]['end_seconds'] = 3
+        self.check()
+
+    def test_competing_results_need_ordered_cuts(self):
+        self.reading['responses'] = []
+        self.reading['splits'] = [['放下杯子', '拿起杯子']]
+        with self.assertRaisesRegex(ValueError, 'split'):
+            self.check()
+        row = self.log['shots'][0]
+        self.log['shots'].append(dict(shot_id='next', moves=[row['moves'].pop()], dialogue_refs=[]))
+        self.check()
+        self.reading['splits'][0].reverse()
+        with self.assertRaisesRegex(ValueError, 'split'):
+            self.check()
+
+    def test_response_must_be_unambiguous(self):
+        self.log['shots'][0]['moves'][1]['action'] += '拿起杯子'
+        with self.assertRaisesRegex(ValueError, 'unique'):
+            self.check()
+
+    def test_bad_cue_and_missing_pair_fail_preflight(self):
+        for cue in [['unknown', 0, '走', None], ['a', True, '走', None], []]:
+            self.reading['responses'] = [cue]
+            with self.assertRaisesRegex(ValueError, 'invalid response'):
+                self.check()
+        self.reading.update(responses=[], splits=[['first']])
+        with self.assertRaisesRegex(ValueError, 'invalid split'):
+            self.check()
