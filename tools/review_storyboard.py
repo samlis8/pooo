@@ -116,7 +116,7 @@ def check_readback(story, board, plan, timeline, audit):
     for shot, row in zip(board["shots"], timeline["shots"]):
         key = shot["id"]
         reading = audit[key]
-        if not isinstance(reading, dict) or set(reading) != {"events", "voices", "issues"}:
+        if not isinstance(reading, dict) or set(reading) - {"retained"} != {"events", "voices", "issues"}:
             raise ValueError(f"{key}: expected audit events, voices and issues")
         events, voices, issues = (reading[k] for k in ("events", "voices", "issues"))
         if not isinstance(issues, list) or not all(map(text, issues)):
@@ -177,18 +177,56 @@ def check_readback(story, board, plan, timeline, audit):
         raise ValueError("\n".join(errors))
 
 
+def check_repairs(old_board, old_plan, board, plan, audit):
+    """Surface stale boundary prose when an edit changes a tracked fact."""
+    previous = {shot["id"]: shot for shot in old_board["shots"]}
+    errors = []
+    for shot in board["shots"]:
+        key = shot["id"]
+        if key not in previous:
+            continue
+        old = previous[key]
+        before = old_plan["shots"][key].get("states", {})
+        after = plan["shots"][key].get("states", {})
+        for i, side in enumerate(("start", "end")):
+            changed = {k: [before[k][i], after[k][i]] for k in before.keys() & after.keys()
+                       if before[k][i] != after[k][i]}
+            if not changed:
+                continue
+            state = side + "_state"
+            old_frame, frame = (next(f["description"] for f in s["keyframes"]
+                                     if f["moment"] == side) for s in (old, shot))
+            for field, prior, current in ((state, old[state], shot[state]),
+                                          (side + "_frame", old_frame, frame)):
+                if prior == current:
+                    kept = audit[key].get("retained", {})
+                    if not isinstance(kept, dict) or not text(kept.get(field)):
+                        errors.append(f"{key}: {changed}, recheck unchanged {field}: {current}")
+    if errors:
+        raise ValueError("\n".join(errors))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("project", "story", "storyboard", "plan", "out"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--audit", type=Path, help="Independent action and speech readback")
+    parser.add_argument("--before", type=Path, nargs=2, metavar=("BOARD", "PLAN"),
+                        help="Compare repaired boundaries with the original draft")
     args = parser.parse_args()
+    if args.before and not args.audit:
+        parser.error("--before requires --audit")
     try:
         project, story, board, plan = [json.loads(p.read_text()) for p in
                                        (args.project, args.story, args.storyboard, args.plan)]
         timed, timeline = review(project, story, board, plan)
         if args.audit:
-            check_readback(story, board, plan, timeline, json.loads(args.audit.read_text()))
+            audit = json.loads(args.audit.read_text())
+            check_readback(story, board, plan, timeline, audit)
+            if args.before:
+                old_board, old_plan = [json.loads(p.read_text()) for p in args.before]
+                review(project, story, old_board, old_plan)
+                check_repairs(old_board, old_plan, board, plan, audit)
         preview = render(timed, board, timeline)
         if not args.audit:
             preview = preview.replace("<main>", "<main><strong>草稿 · 未复审动作和对白</strong> ", 1)

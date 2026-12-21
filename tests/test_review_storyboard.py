@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from tools.prepare_storyboard import working_story
-from tools.review_storyboard import check_readback, review
+from tools.review_storyboard import check_readback, check_repairs, review
 from tools.storyboard_preview import render
 from tools.validate import validate_bundle
 
@@ -228,3 +228,25 @@ class BoardReviewTests(unittest.TestCase):
                     self.assertIn(issues[0], result.stderr)
             self.assertEqual(json.loads((paths[-1]/'review-status.json').read_text())['status'],
                              'readback_checked')
+
+    def test_repair_must_reconcile_boundary_fields(self):
+        self.split()
+        self.plan['shots']['shot_1']['states'] = {'letter': ['hand', 'hand']}
+        self.plan['shots']['next']['states'] = {'letter': ['hand', 'desk']}
+        before = copy.deepcopy(self.plan)
+        self.plan['shots']['shot_1']['states']['letter'][1] = 'tray'
+        self.plan['shots']['next']['states']['letter'][0] = 'tray'
+        original = copy.deepcopy(self.board)
+        audit = {'shot_1': {}, 'next': {}}
+        args = original, before, self.board, self.plan, audit
+        with self.assertRaises(ValueError) as error:
+            check_repairs(*args)
+        for field in ('end_frame', 'end_state', 'start_frame', 'start_state'):
+            self.assertIn(field, str(error.exception))
+        self.shot['end_state'] = '信落入托盘'
+        self.board['shots'][1]['start_state'] = '信在托盘中'
+        self.shot['keyframes'][1]['description'] = '托盘内平放一封信'
+        with self.assertRaisesRegex(ValueError, 'unchanged start_frame'):
+            check_repairs(*args)
+        audit['next']['retained'] = {'start_frame': '画面只见梅的脸，托盘位于画外'}
+        check_repairs(*args)
