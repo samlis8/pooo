@@ -609,3 +609,23 @@ class PaceTests(unittest.TestCase):
         case.plan['shots']['shot_1']['parts'] = [2, 5]
         with self.assertRaisesRegex(ValueError, 'outside beat'):
             case.run_review()
+
+    def test_one_transfer_can_complete_over_adjacent_moves(self):
+        case = BoardReviewTests()
+        case.setUp()
+        reading = case.edit_case()
+        case.plan['shots']['shot_1']['moves'] = [
+            [1.25, '梅放下杯子。'], [2, '后来又'], [7, '拿起杯子。']]
+        quote = '后来又拿起杯子'
+        case.plan['custody'][1][2] = 2
+        case.plan['custody'][1][-1] = quote
+        reading['transfers'][1][-1] = quote
+        reading.update(responses=[], splits=[], minimums=[['后来又', 0.5, '转身'], ['拿起杯子', 1, '握稳']],
+                       motives=[['放下杯子', '交付'], [quote, '取回']])
+        _, timeline = case.run_review()
+        check_reading(reading, case.board, case.plan, timeline)
+        for idx, invalid in [(1, quote), (2, '后来拿起杯子'), (2, '放下杯子。后来又拿起杯子')]:
+            case.plan['custody'][1][2] = idx
+            case.plan['custody'][1][-1] = invalid
+            with self.assertRaises(ValueError):
+                case.run_review()

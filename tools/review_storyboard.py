@@ -103,6 +103,25 @@ def check_endpoints(item, op, before, after):
         raise ValueError(f"invalid {op} for {item}: {before} -> {after}")
 
 
+def action_spans(rows, quote):
+    """Find verbatim evidence within a shot, preserving its first and final moves."""
+    for row in rows:
+        moves = row["moves"]
+        actions = "".join(m["action"] for m in moves)
+        offset = actions.find(quote)
+        while offset >= 0:
+            cursor = 0
+            for move in moves:
+                end = cursor + len(move["action"])
+                if cursor <= offset < end:
+                    first = move
+                if offset + len(quote) <= end:
+                    yield first, move
+                    break
+                cursor = end
+            offset = actions.find(quote, offset + 1)
+
+
 def custody_chain(rows, transfers):
     """Check physical control separately from appearance or damage."""
     if not isinstance(transfers, list):
@@ -115,12 +134,13 @@ def custody_chain(rows, transfers):
             raise ValueError(f"invalid custody step {event}")
         item, key, index, op, before, after, quote = event
         move = moves.get((key, index))
-        if not move or quote not in move["action"]:
+        spans = [first for first, last_move in action_spans(rows, quote) if last_move is move]
+        if not spans:
             raise ValueError(f"{key}: missing custody evidence for {item}: {quote}")
         check_endpoints(item, op, before, after)
         if item in last:
             previous, end = last[item]
-            if previous != before or move["start_seconds"] < end:
+            if previous != before or spans[0]["start_seconds"] < end:
                 raise ValueError(f"{key}: {item} last at {previous} until {end}, "
                                  f"cannot {op} from {before} at {move['start_seconds']}")
         last[item] = after, move["end_seconds"]
@@ -283,10 +303,9 @@ def check_reading(reading, original, plan, timeline):
             raise ValueError(f"missing {op} for {item} from {source} to {destination}: {quote}")
         if "motives" in reading:
             cause = action_quote(reading["motives"][i][0], original)
-            evidence = [m for m in moves.values() if cause in m["action"]]
+            evidence = list(action_spans(timeline["shots"], cause))
             transfer = moves[found[1], found[2]]
-            if (len(evidence) != 1 or evidence[0]["action"].count(cause) != 1
-                    or evidence[0]["start_seconds"] > transfer["start_seconds"]):
+            if len(evidence) != 1 or evidence[0][1]["start_seconds"] > transfer["start_seconds"]:
                 raise ValueError(f"{item}: need unique visible motive by transfer time: {cause}")
         remaining.remove(found)
     if remaining:
