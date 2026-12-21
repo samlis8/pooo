@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from tools.review_direction import check_findings, check_windows, inspect_pair
+from tools.review_direction import NOTES, check_continuity, check_findings, check_windows, inspect_pair
 from tools.review_direction import check_pair, check_reading, check_revision, check_timeline, duration_risks
 
 
@@ -157,6 +157,78 @@ class WindowTests(unittest.TestCase):
             note['capture'] = camera + ' | 手部'
             issues, _ = inspect_pair(pair, log, coverage)
             self.assertEqual('camera_movement' in issues.get('y', {}), early)
+
+
+class ContinuityTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = ['keep', '待确认后左手一直持车票', '更正落幅持手', ['右手持票']]
+        self.control = ['ticket', 'L', 'L', 'L', 'conflict']
+        self.windows = {'x': dict(entry=[0, 'continue', '握紧'], control=[self.control])}
+        self.decisions = {'x': ['sustain', '掌心持续加力，无须松开', {'ticket': self.plan}]}
+        self.move = dict(action='握紧')
+        self.log = dict(shots=[dict(shot_id='x', moves=[self.move], dialogue_refs=[])])
+
+    def check(self):
+        check_continuity(self.windows, self.log, self.decisions)
+
+    def test_sustained_pressure_is_independent_of_prop_conflict(self):
+        self.check()
+        self.windows['x']['entry'][1] = 'conflict'
+        with self.assertRaisesRegex(ValueError, 'continuation'):
+            self.check()
+
+    def test_no_missing_or_contradictory_branch(self):
+        self.decisions['x'][2].clear()
+        with self.assertRaisesRegex(ValueError, 'one plan'):
+            self.check()
+        self.decisions['x'][2]['ticket'] = self.plan
+        self.plan[1] += '或右手持票'
+        with self.assertRaisesRegex(ValueError, 'contradictory'):
+            self.check()
+
+    def test_transfer_cannot_be_invented_or_backdated(self):
+        self.control[3] = 'R'
+        with self.assertRaisesRegex(ValueError, 'keep'):
+            self.check()
+        self.plan[:2] = ['transfer', '左手交到右手']
+        with self.assertRaisesRegex(ValueError, 'matching move'):
+            self.check()
+        self.move['custody'] = [dict(item='ticket', source='L', destination='R')]
+        self.check()
+        self.control[1] = 'R'
+        with self.assertRaisesRegex(ValueError, 'across cut'):
+            self.check()
+
+    def test_blocked_plan_requires_one_local_insertion(self):
+        self.plan[:3] = ['blocked', '待补交票动作', '本镜开始前补交票']
+        with self.assertRaisesRegex(ValueError, 'one proposed insertion'):
+            self.check()
+        self.plan.append(['x', 0])
+        self.check()
+        for invalid in [['unknown', 0], ['x', -1], ['x', 2]]:
+            self.plan[-1] = invalid
+            with self.assertRaisesRegex(ValueError, 'invalid insertion'):
+                self.check()
+
+    def test_stale_exit_and_nested_state_even_with_updated_positions(self):
+        clause = self.plan[1]
+        prop = dict(state='右手持票')
+        shot = dict(shot_id='x', performance='等车', camera_movement='固定',
+                    blocking=dict(positions=clause, prop_states=[prop]))
+        note = dict.fromkeys(NOTES, clause)
+        note.update(exit='右手持票', blocks=[], capture='固定 | 等车')
+        pair = dict(shots=[shot]), dict(shots={'x': note})
+        issues, _ = inspect_pair(pair, self.log, decisions=self.decisions)
+        self.assertEqual(set(issues['x']), {'handoff.exit', 'blocking.prop_states.0.state'})
+        findings = {'x': ['交接未同步', [[k, '右手持票', '冲突'] for k in issues['x']], ['storyboard']]}
+        before = copy.deepcopy(pair)
+        note['exit'] = clause
+        prop['state'] = clause
+        with self.assertRaisesRegex(ValueError, 'source correction'):
+            inspect_pair(pair, self.log, decisions=self.decisions, final=True)
+        note['blocks'] = [['storyboard', '右手持票与起态冲突。更正落幅持手']]
+        check_findings(before, {'x': ['', '', ['storyboard']]}, findings, issues, pair)
+        self.assertFalse(inspect_pair(pair, self.log, decisions=self.decisions, final=True)[0])
 
 
 class RepairTests(unittest.TestCase):

@@ -219,13 +219,97 @@ def check_windows(board, timeline, reading, windows):
     return coverage
 
 
-def inspect_pair(pair, timeline, coverage=None):
+def check_continuity(windows, timeline, decisions):
+    """Check the blind editor's chosen branch before the draft is visible."""
+    if not isinstance(decisions, dict) or decisions.keys() != windows.keys():
+        raise ValueError("continuity must cover every shot")
+    phases = {"before": "new", "continue": "sustain", "reset": "replay", "conflict": "impossible"}
+    previous = None
+    for row in timeline["shots"]:
+        key = row["shot_id"]
+        window = windows[key]
+        adjacent = {r["shot_id"]: len(r.get("moves", [])) for r in (previous, row) if r}
+        previous = row
+        if window is None and decisions[key] is None:
+            continue
+        phase, reason, plans = decisions[key]
+        if not window or phase != phases[window["entry"][1]] or not text(reason):
+            raise ValueError(f"{key}: entry disagrees with continuation test")
+        disputed = {item: (prior, start, end) for item, prior, start, end, proof in window["control"]
+                    if proof == "conflict"}
+        if not isinstance(plans, dict) or plans.keys() != disputed.keys():
+            raise ValueError(f"{key}: choose one plan for each disputed item {sorted(disputed)}")
+        for item, plan in plans.items():
+            mode, clause, correction, excluded, *insertion = plan
+            if (mode not in ("keep", "transfer", "blocked") or not text(clause) or not text(correction)
+                    or not isinstance(excluded, list) or not excluded or not all(map(text, excluded))
+                    or any(s in clause for s in excluded)):
+                raise ValueError(f"{key}: incomplete or contradictory decision for {item}")
+            prior, start, end = disputed[item]
+            if mode == "blocked":
+                if len(insertion) != 1:
+                    raise ValueError(f"{key}: {item} blocked transfer needs one proposed insertion")
+                target, index = insertion[0]
+                if target not in adjacent or type(index) is not int or not 0 <= index <= adjacent[target]:
+                    raise ValueError(f"{key}: {item} invalid insertion boundary")
+                continue
+            if insertion:
+                raise ValueError(f"{key}: {item} unexpected insertion")
+            events = [e for m in row["moves"] for e in m.get("custody", []) if e["item"] == item]
+            if prior is not None and prior != start:
+                raise ValueError(f"{key}: {item} unearned transfer across cut")
+            if mode == "keep" and (start != end or events):
+                raise ValueError(f"{key}: {item} cannot keep through a change of control")
+            if mode == "transfer":
+                at = start
+                for event in events:
+                    if at != event["source"]:
+                        raise ValueError(f"{key}: {item} broken transfer chain")
+                    at = event["destination"]
+                if not events or at != end:
+                    raise ValueError(f"{key}: {item} transfer needs a matching move")
+
+
+def decision_issues(shot, note, decision, final):
+    """Require the chosen instruction in both files and detect stale alternative wording."""
+    if not decision or not decision[2]:
+        return {}
+    def strings(value, path):
+        if isinstance(value, str):
+            yield path, value
+        elif isinstance(value, (dict, list)):
+            children = value.items() if isinstance(value, dict) else enumerate(value)
+            for k, child in children:
+                if k not in ("shot_id", "prop_id", "holder_id"):
+                    yield from strings(child, f"{path}.{k}" if path else str(k))
+
+    fields = dict(strings(shot, ""))
+    fields.update(("handoff." + k, note[k]) for k in NOTES)
+    issues = {}
+    for item, (_, clause, correction, excluded, *_) in decision[2].items():
+        for path in ("blocking.positions", "handoff.entry", "handoff.join", "handoff.exit"):
+            if clause not in fields[path]:
+                issues[path] = f"missing frozen decision for {item}: {clause}"
+        for path, value in fields.items():
+            for phrase in excluded:
+                if phrase in value:
+                    issues[path] = f"stale {item} instruction: {phrase}"
+        if final and not any(owner == "storyboard" and correction in msg for owner, msg in note["blocks"]):
+            raise ValueError(f"{shot['shot_id']}: missing source correction for {item}: {correction}")
+    return issues
+
+
+def inspect_pair(pair, timeline, coverage=None, decisions=None, final=False):
     """Compare shared camera instructions and distinguish line starts from carries."""
     issues, bridges = {}, []
     rows = {r["shot_id"]: r for r in timeline["shots"]} if timeline else {}
     for shot in pair[0]["shots"]:
         key = shot["shot_id"]
         note = pair[1]["shots"][key]
+        if decisions:
+            stale = decision_issues(shot, note, decisions[key], final)
+            if stale:
+                issues[key] = stale
         camera, _, production = note["capture"].partition(" | ")
         if camera != shot["camera_movement"] or not production.strip():
             issues.setdefault(key, {})["handoff.capture"] = "copy camera_movement then ' | ' and production note"
@@ -262,7 +346,10 @@ def check_findings(before, reading, findings, issues, final=None):
         key = pair[0]["shots"][i]["shot_id"]
         value = dict(pair[0]["shots"][i], handoff=pair[1]["shots"][key])
         for name in path.split("."):
-            value = value.get(name) if isinstance(value, dict) else None
+            if isinstance(value, list) and name.isdecimal() and int(name) < len(value):
+                value = value[int(name)]
+            else:
+                value = value.get(name) if isinstance(value, dict) else None
         if not text(value) or path == "shot_id":
             raise ValueError(f"{key}: invalid repair field {path}")
         return value
@@ -292,12 +379,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("pair", type=Path, nargs="?")
-    for name in ("before", "reading", "audit", "findings", "windows"):
+    for name in ("before", "reading", "audit", "findings", "windows", "continuity"):
         parser.add_argument("--" + name, type=Path)
     parser.add_argument("--blind", action="store_true")
     parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
-    if args.windows and not (args.blind or args.findings):
+    preview = args.continuity and not (args.before or args.findings or args.audit or args.diagnose)
+    if args.continuity and not (args.windows and args.reading):
+        parser.error("--continuity needs --windows and --reading")
+    if args.windows and not (args.blind or args.findings or preview):
         parser.error("--windows needs --blind or --findings")
     flags = args.before, args.reading, args.audit
     if args.blind:
@@ -306,7 +396,7 @@ def main():
     elif args.diagnose:
         if not (args.pair and args.reading and args.findings) or args.before or args.audit:
             parser.error("--diagnose needs a draft, --reading and --findings only")
-    elif not args.pair or ((any(flags) or args.findings) and not all(flags)):
+    elif not args.pair or (not preview and (any(flags) or args.findings) and not all(flags)):
         parser.error("provide a pair, plus all three review options for final checks")
     schema = read(SCHEMA)
     inputs = []
@@ -323,12 +413,18 @@ def main():
     report = dict(status="blind" if args.blind else "draft", timeline_checked=timeline.exists(),
                   local_adapter=duration_risks(durations))
     coverage = None
+    decisions = None
     if args.reading:
         reading = read(args.reading)
         check_reading(board, reading)
         if args.windows:
-            coverage = check_windows(board, log, reading, read(args.windows))
+            windows = read(args.windows)
+            coverage = check_windows(board, log, reading, windows)
             report["coverage_through"] = coverage
+            if args.continuity:
+                decisions = read(args.continuity)
+                check_continuity(windows, log, decisions)
+                report["continuity_checked"] = True
 
     def load_pair(folder):
         pair = read(folder / "direction.json"), read(folder / "handoff.json")
@@ -338,7 +434,7 @@ def main():
     if args.pair:
         final = load_pair(args.pair)
         report["blocks"] = {k: v["blocks"] for k, v in final[1]["shots"].items() if v["blocks"]}
-        issues, report["bridges"] = inspect_pair(final, log, coverage)
+        issues, report["bridges"] = inspect_pair(final, log, coverage, decisions, bool(args.before))
         report["pair_issues"] = issues
         if args.diagnose:
             check_findings(final, reading, read(args.findings), issues)
@@ -350,7 +446,8 @@ def main():
             if args.findings:
                 if issues:
                     raise ValueError(f"unresolved director/handoff checks: {issues}")
-                check_findings(before, reading, read(args.findings), inspect_pair(before, log, coverage)[0], final)
+                original_issues, _ = inspect_pair(before, log, coverage, decisions)
+                check_findings(before, reading, read(args.findings), original_issues, final)
                 report["status"] = "repairs_checked"
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
