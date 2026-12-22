@@ -8,16 +8,60 @@
 
 ## 快速开始
 
-1. 从 [GitHub Releases](https://github.com/samlis8/pooo/releases) 下载最新版本的 **`pooo.zip`**，解压并保留整个文件夹。
-2. 用能读写本地文件、运行命令的 AI 助手（如 Codex）打开包含 `skills/`、`tools/` 和 `contracts/` 的项目根目录。准备好 Python 3.9 或更高版本，无需 Git 或 Docker。
-3. 把下面这段话发给助手。第一次可以用项目自带的小说，也可以把路径换成自己的文件。
+### 一句话安装
+
+把下面这句话发给能联网并运行本地命令的 Codex。
+
+```text
+帮我安装 https://github.com/samlis8/pooo 的全部 6 个 Skill，按 README 运行 install.py 并检查安装结果。
+```
+
+助手会从 GitHub 的 `main` 分支获取整套文件。安装需要 Python 3.9 或更高版本。脚本会检查 FFmpeg 和 FFprobe，缺少它们仍能写剧本、做分镜和预览提示词。安装不需要 API Key，不会调用生成服务。
+
+安装完成后，在自己的创作文件夹打开新对话，输入 `$pooo-` 查看六个 Skill。如果列表没有刷新，重启 Codex。作品默认保存在创作文件夹的 `results/` 下。
+
+### 更新与手动安装
+
+```text
+帮我从 https://github.com/samlis8/pooo 的 main 分支更新全部 Pooo Skills，运行 install.py，保留我的作品和模型配置。
+```
+
+<details>
+<summary><strong>给安装助手的步骤，以及手动安装、更新方法</strong></summary>
+
+从 [main 下载 ZIP](https://github.com/samlis8/pooo/archive/refs/heads/main.zip)，解压后在包含 `install.py` 的目录运行 `python3 install.py`。更新时下载新 ZIP 并重复执行。Windows 可用 `py -3 install.py`。
+
+也可以使用 Git。首次安装请在空闲位置克隆，助手可用临时目录。不要只复制六个 Skill 子目录。
+
+```bash
+git clone --depth 1 --branch main https://github.com/samlis8/pooo.git
+cd pooo
+python3 install.py
+```
+
+如果保留了上述克隆，更新时在该目录运行以下命令。
+
+```bash
+git pull --ff-only
+python3 install.py
+```
+
+脚本将六个 Skill、共享工具、制作规范和示例一起复制到 [Codex 用户级 Skill 目录](https://developers.openai.com/codex/skills/) 下的 `~/.agents/skills/pooo/`。请核对退出状态、六个名称和媒体依赖提示。相同版本会显示 `unchanged`。发现已有同名独立 Skill、非本工具管理的目标目录或本地修改时，先报告冲突并保留文件。安装完成后无需保留下载目录，个人配置仍在 `~/.pooo/`。
+
+需要固定版本时可在 [Releases](https://github.com/samlis8/pooo/releases) 下载 `pooo.zip`。旧包若没有安装脚本，可直接用助手打开解压后的项目目录，按包内说明使用。
+
+</details>
+
+### 试做第一部短剧
+
+把下面这段话发给助手。也可以把示例路径换成自己的小说文件。
 
 ```text
 用 Pooo 把 examples/threshing-novel.txt 改成 30 秒竖屏短剧，保留原文结尾。
 先给我看剧情和推荐画风。确认后继续做分镜、导演方案、参考资产清单和视频提示词，暂不出图或生成视频。
 ```
 
-如果助手没有识别 Skill，可以说「先读 skills/pooo-story/SKILL.md，再按里面的流程执行」。确认画风后再做分镜。完成这次练习可以拿到制作方案和提示词，无需图片或视频 API Key。
+确认画风后再做分镜。完成这次练习可以拿到制作方案和提示词，无需图片或视频 API Key。
 
 ## 制作流程
 
@@ -240,7 +284,7 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 
 ## 开发者指南
 
-日常创作用精简包即可。运行测试请下载 GitHub 的 Source code 或克隆仓库，精简包不含测试目录。
+下文的项目根目录指含有 `tools/` 的 Pooo 目录。运行测试请使用完整源码，安装目录和 Release 精简包不含测试目录。
 
 剪辑需要 FFmpeg 支持 `libx264`、`aac` 和 `mov_text`，质检使用 `blackdetect` 和 `silencedetect`。可选的响度调整使用 `loudnorm`。检查视频切点和提取素材也需要 FFmpeg 与 FFprobe。
 

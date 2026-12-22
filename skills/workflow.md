@@ -1,6 +1,6 @@
 # Shared production workflow
 
-Use [external inputs and reference locks](external-input.md), [files and editorial delivery](output.md) and the relevant definitions in [the contract](../contracts/production.schema.json). Run tools from the project root. Work only within requested stages. Pause at user gates. For chat-only or restricted formats honor the presentation request.
+Use [external inputs and reference locks](external-input.md), [files and editorial delivery](output.md) and the relevant definitions in [the contract](../contracts/production.schema.json). Use [the suite root for tools and the user workspace for outputs](output.md#locate-tools-and-the-workspace). Work only within requested stages. Pause at user gates. For chat-only or restricted formats honor the presentation request.
 
 ## Facts once
 

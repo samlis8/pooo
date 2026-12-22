@@ -1,6 +1,7 @@
 """Exercise the distribution as an end user outside the repository."""
 
 import hashlib
+import os
 import re
 import subprocess
 import sys
@@ -31,7 +32,7 @@ class ReleaseTests(unittest.TestCase):
                     self.assertEqual(path.parts[0], "pooo")
                     self.assertNotIn("..", path.parts)
                     if not name.endswith("/"):
-                        self.assertIn(path.parts[1], {"README.md", "README.en.md", "skills", "contracts", "tools", "examples"})
+                        self.assertIn(path.parts[1], {"README.md", "README.en.md", "install.py", "skills", "contracts", "tools", "examples"})
                         if path.relative_to("pooo").as_posix() not in diagrams:
                             self.assertIn(path.suffix, {".py", ".md", ".json", ".txt"})
                 package.extractall(output)
@@ -47,6 +48,16 @@ class ReleaseTests(unittest.TestCase):
                 {"pooo-story", "pooo-storyboard", "pooo-direction", "pooo-assets",
                  "pooo-generation", "pooo-editing"},
             )
+            home = output / "home"
+            home.mkdir()
+            env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home / ".codex"))
+            subprocess.run([sys.executable, project / "install.py"], env=env, cwd=output, check=True,
+                           stdout=subprocess.DEVNULL)
+            installed = home / ".agents/skills/pooo"
+            for folder in ("skills", "tools", "contracts", "examples"):
+                for source in (project / folder).rglob("*"):
+                    if source.is_file():
+                        self.assertEqual((installed / source.relative_to(project)).read_bytes(), source.read_bytes())
             for args in [
                 ["tools/validate.py", "examples/threshing-novel.json"],
                 ["tools/adapters.py", "examples/threshing-novel.json", "--job", "segment_01"],

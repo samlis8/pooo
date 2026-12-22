@@ -8,16 +8,60 @@
 
 ## Quick start
 
-1. Download the latest **`pooo.zip`** from [GitHub Releases](https://github.com/samlis8/pooo/releases), extract it, and keep the whole folder.
-2. Open the project root in an AI assistant that can read and write local files and run commands, such as Codex. The root must include `skills/`, `tools/`, and `contracts/`. Use Python 3.9 or later. Git and Docker are unnecessary for everyday creation.
-3. Send the following to the assistant. Start with the included novel or replace its path with your own file.
+### Install with one prompt
+
+Send this to Codex with internet access and permission to run local commands.
+
+```text
+Install all six Pooo Skills from https://github.com/samlis8/pooo using install.py as described in the README, then check the installation.
+```
+
+The assistant gets the full suite from the GitHub `main` branch. You need Python 3.9 or later. The installer checks for FFmpeg and FFprobe. You can still write scripts, storyboard and preview prompts without them. Installation needs no API key and makes no generation requests.
+
+Open a new chat in your creative workspace and type `$pooo-` to see the six Skills. Restart Codex if the list hasn't refreshed. Work goes into `results/` in that workspace by default.
+
+### Updates and manual installation
+
+```text
+Update all Pooo Skills from the main branch of https://github.com/samlis8/pooo using install.py and keep my work and model settings.
+```
+
+<details>
+<summary><strong>Instructions for assistants, manual installation and updates</strong></summary>
+
+[Download the main branch ZIP](https://github.com/samlis8/pooo/archive/refs/heads/main.zip), extract it and run `python3 install.py` in the directory containing the script. To update, repeat with a fresh ZIP. On Windows you can use `py -3 install.py`.
+
+With Git, clone into a free location. An assistant can use a temporary directory. Copying only the six Skill folders leaves out shared dependencies.
+
+```bash
+git clone --depth 1 --branch main https://github.com/samlis8/pooo.git
+cd pooo
+python3 install.py
+```
+
+If you kept the clone, update from that directory.
+
+```bash
+git pull --ff-only
+python3 install.py
+```
+
+The script copies all six Skills, tools, contracts and examples into `~/.agents/skills/pooo/` under the [Codex user Skills directory](https://developers.openai.com/codex/skills/). Check the exit status, six Skill names and media tool report. The same version reports `unchanged`. If a standalone Skill conflicts, the target is unmanaged or installed files have local edits, report the conflict and preserve the files. You can discard the downloaded source after installation. Personal settings stay in `~/.pooo/`.
+
+For a fixed version, download `pooo.zip` from [Releases](https://github.com/samlis8/pooo/releases). For older packages without the installer, open the extracted folder in your assistant and follow the bundled README.
+
+</details>
+
+### Try your first short drama
+
+Send this to your assistant. You can replace the bundled example with your own novel.
 
 ```text
 Use Pooo to turn examples/threshing-novel.txt into a 30-second vertical short drama. Preserve the original ending.
 Show me the story and a recommended visual style first. After I confirm, continue with storyboards, direction, asset planning, and video prompts. Do not generate images or video yet.
 ```
 
-If the assistant does not recognize Skills, say “Read `skills/pooo-story/SKILL.md` first, then follow its workflow.” Confirm the visual style before storyboarding. This exercise produces a production package and prompts without an image or video API key.
+Confirm the visual style before storyboarding. This exercise produces a production package and prompts without an image or video API key.
 
 ## Production flow
 
@@ -234,7 +278,7 @@ Actual generation requires a delivery-checked package, native audio-visual plan,
 
 ## Developer guide
 
-The compact package is sufficient for normal creation. Download GitHub source code or clone the repository to run tests. The compact package excludes `tests/`.
+The project root below is the Pooo directory containing `tools/`. Use a full source checkout for tests. The installed suite and compact release archive exclude `tests/`.
 
 Editing needs FFmpeg support for `libx264`, `aac`, and `mov_text`. QC uses `blackdetect` and `silencedetect`. Optional loudness adjustment uses `loudnorm`. FFmpeg and FFprobe are also needed to inspect cuts and extract media.
 

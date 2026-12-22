@@ -1,6 +1,6 @@
 ---
 name: pooo-story
-description: Create an original short drama from a brief, adapt a novel, extract or rework video events, or revise an existing story (原创短剧、小说改编、视频剧情提取、剧情改写、视觉风格推荐与确认). Deliver project context and filmable story beats.
+description: Start a Pooo short drama (用 Pooo 制作短剧). Create an original short drama from a brief, adapt a novel, extract or rework video events, or revise an existing story (原创短剧、小说改编、视频剧情提取、剧情改写、视觉风格推荐与确认). Deliver project context and filmable story beats.
 ---
 
 # Story
