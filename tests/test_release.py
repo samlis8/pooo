@@ -28,10 +28,12 @@ class ReleaseTests(unittest.TestCase):
                     self.assertNotIn("..", path.parts)
                     if not name.endswith("/"):
                         self.assertIn(path.parts[1], {"README.md", "skills", "contracts", "tools", "examples"})
-                        self.assertIn(path.suffix, {".py", ".md", ".json", ".txt"})
+                        if name != "pooo/skills/workflow.svg":
+                            self.assertIn(path.suffix, {".py", ".md", ".json", ".txt"})
                 package.extractall(output)
             project = output / "pooo"
             self.assertTrue((project / "README.md").is_file())
+            self.assertTrue((project / "skills/workflow.svg").is_file())
             self.assertEqual(
                 {p.parent.name for p in project.glob("skills/*/SKILL.md")},
                 {"pooo-story", "pooo-storyboard", "pooo-direction", "pooo-assets",

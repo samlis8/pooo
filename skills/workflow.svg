@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 598" width="840" height="598" role="img" aria-labelledby="title desc">
+  <title id="title">Pooo 短剧制作流程</title>
+  <desc id="desc">编剧确认画风后做分镜和导演方案。可跳过参考图，直接制作视频提示词。图片和视频分别授权，试拍通过后再拍其余片段。自备有声视频可直接剪辑。</desc>
+  <style>
+    text { font-family: "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; font-size: 18px; fill: #233948 }
+    .head text { fill: #d2e9e8; font-size: 16px; font-weight: bold; letter-spacing: 2px }
+    .step text { font-size: 21px; font-weight: bold }
+    .num text { fill: white; font: bold 16px sans-serif; text-anchor: middle }
+    .choice text { fill: #006861; font-weight: bold }
+    .choice .cost { fill: #924409 }
+    .shortcut text { fill: #fff; font-size: 17px }
+  </style>
+  <rect width="840" height="598" rx="18" fill="#173446"/>
+  <g class="head">
+    <text x="86" y="34">制作阶段</text><text x="276" y="34">阶段成果</text><text x="582" y="34">你来决定</text>
+  </g>
+  <rect x="8" y="52" width="824" height="480" rx="12" fill="#f7fafa"/>
+  <path d="M9 292H831V372H9Z" fill="#fff5e4"/>
+  <path d="M86 132H805M86 212H805M86 292H805M86 372H805M86 452H805" stroke="#d3e1e2"/>
+  <path d="M48 92V252M48 412V492" stroke="#168279" stroke-width="3"/>
+  <path d="M48 252V412" stroke="#aa6519" stroke-width="3" stroke-dasharray="5 5"/>
+  <g fill="#08736c">
+    <circle cx="48" cy="92" r="19"/><circle cx="48" cy="172" r="19"/>
+    <circle cx="48" cy="252" r="19"/><circle cx="48" cy="332" r="19" fill="#a1540e"/>
+    <circle cx="48" cy="412" r="19"/><circle cx="48" cy="492" r="19"/>
+  </g>
+  <g class="num">
+    <text x="48" y="98">01</text><text x="48" y="178">02</text><text x="48" y="258">03</text>
+    <text x="48" y="338">04</text><text x="48" y="418">05</text><text x="48" y="498">06</text>
+  </g>
+  <g class="step" transform="translate(0 -11)">
+    <text x="86" y="99">编剧</text><text x="86" y="179">分镜</text><text x="86" y="259">导演</text>
+    <text x="86" y="339">参考图（可选）</text><text x="86" y="419">视频生成</text><text x="86" y="499">剪辑</text>
+  </g>
+  <g style="font-family: sans-serif">
+    <text x="86" y="115" style="font-size:15px;fill:#475d6a">pooo-story</text>
+    <text x="86" y="195" style="font-size:15px;fill:#475d6a">pooo-storyboard</text>
+    <text x="86" y="275" style="font-size:15px;fill:#475d6a">pooo-direction</text>
+    <text x="86" y="355" style="font-size:15px;fill:#475d6a">pooo-assets</text>
+    <text x="86" y="435" style="font-size:15px;fill:#475d6a">pooo-generation</text>
+    <text x="86" y="515" style="font-size:15px;fill:#475d6a">pooo-editing</text>
+  </g>
+  <g>
+    <text x="276" y="99">剧情、对白、人物与画风提案</text>
+    <text x="276" y="179">镜头顺序、时长与起止动作</text>
+    <text x="276" y="259">表演、运镜、光线与声音设计</text>
+    <text x="276" y="339">人物、场景、道具与关键帧</text>
+    <text x="276" y="419">提示词 → 试拍 → 批量生成</text>
+    <text x="276" y="499">MP4、可选字幕与质检报告</text>
+  </g>
+  <g class="choice">
+    <text x="582" y="99">确认剧情和画风</text>
+    <text x="582" y="179">检查节奏和对白位置</text>
+    <text x="582" y="259">决定是否需要参考图</text>
+    <text x="582" y="339" class="cost">出图前确认图片预算</text>
+    <text x="582" y="419" class="cost">每批拍摄前确认预算</text>
+    <text x="582" y="499">选片并复核成片</text>
+  </g>
+  <g class="shortcut">
+    <text x="32" y="571">只要提示词 → 第 5 步预览后结束</text>
+    <text x="448" y="571">已有有声片段 → 直接从第 6 步开始</text>
+  </g>
+</svg>
