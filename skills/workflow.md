@@ -11,6 +11,10 @@ Use [external inputs and reference locks](external-input.md), [files and editori
 
 Use the selected story directory intact. For new productions follow [story style confirmation](pooo-story/SKILL.md#confirm-the-visual-style). A pending_style receipt ends the run before boarding, even on exit 0. The gate carries visual-style.json beside production files. Keep the confirmed project.visual_style through framing, direction, asset preparation and generation. Write scene details without a second global treatment. Review free text and references for conflicting aesthetics. Resolve a style change at story in a new version. Existing deliveries and standalone external inputs without this file retain their original interface and user locks.
 
+## Reference planning
+
+Between direction and generation, including external directed inputs, [review the asset inventory and confirm the route](pooo-assets/SKILL.md#plan-and-confirm). Image production is optional. Do not require this step for earlier standalone stages, editing existing footage or recovering submitted tasks. Carry the selected strategy to generation with `--assets`. The gate derives asset-plan.json and checks it against the actual jobs.
+
 ## Create → check → stop
 
 - **Creator** — Deliver one playable draft. Choose rhythm, emphasis and camera within the selected look. No quotas, compulsory alternatives or forced revisions.

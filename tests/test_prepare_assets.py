@@ -120,7 +120,7 @@ class AssetTests(unittest.TestCase):
         draft.mkdir()
         write(draft/'generation.json', generation)
         result = subprocess.run([sys.executable,'-B',ROOT/'tools/deliver.py','generation',draft,
-                                 self.root/'delivered','--locked',self.dest,'--preview'],
+                                 self.root/'delivered','--locked',self.dest,'--preview','--assets','existing'],
                                 capture_output=True,text=True)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         requests = read(self.root/'delivered/preview.json')['requests']

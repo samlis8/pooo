@@ -1,8 +1,10 @@
 # Pooo
 
+**简体中文** · [English](README.en.md)
+
 **用 AI 助手把小说、剧本或一段灵感做成短剧。** 你可以只拿分镜和提示词，也可以先试拍一段，满意后再拍其余片段，最后剪成 MP4。有定时台词时，还能附上可切换的字幕。
 
-[快速开始](#快速开始) · [制作流程](#制作流程) · [选择一个 Skill](#选择一个-skill) · [首次配置模型](#首次配置模型) · [从试拍到成片](#从试拍到成片) · [查看作品](#查看作品) · [示例](#看一个例子) · [常见问题](#常见问题) · [开发者指南](#开发者指南)
+[快速开始](#快速开始) · [制作流程](#制作流程) · [选择一个 Skill](#选择一个-skill) · [资产规划](#参考资产规划与确认) · [首次配置模型](#首次配置模型) · [从试拍到成片](#从试拍到成片) · [查看作品](#查看作品) · [示例](#看一个例子) · [常见问题](#常见问题) · [开发者指南](#开发者指南)
 
 ## 快速开始
 
@@ -12,14 +14,14 @@
 
 ```text
 用 Pooo 把 examples/threshing-novel.txt 改成 30 秒竖屏短剧，保留原文结尾。
-先给我看剧情和推荐画风。确认后继续做分镜、导演方案和视频提示词，暂不出图或生成视频。
+先给我看剧情和推荐画风。确认后继续做分镜、导演方案、参考资产清单和视频提示词，暂不出图或生成视频。
 ```
 
 如果助手没有识别 Skill，可以说「先读 skills/pooo-story/SKILL.md，再按里面的流程执行」。确认画风后再做分镜。完成这次练习可以拿到制作方案和提示词，无需图片或视频 API Key。
 
 ## 制作流程
 
-![Pooo 六个 Skill 的工作流程，从编剧、分镜、导演，经可选参考图和视频生成，到剪辑与复核](skills/workflow.svg)
+![Pooo 六个 Skill 的工作流程，从编剧、分镜、导演，经资产规划和视频生成，到剪辑与复核](skills/workflow.svg)
 
 **只要提示词**可以在第 5 步预览后结束。**自备有声视频**可以直接从第 6 步开始。每个 Skill 都可以单独使用，已有资料可交给助手[整理成所需输入](skills/external-input.md)。
 
@@ -40,7 +42,7 @@
 | 灵感、小说、视频或现成剧本 | [pooo-story](skills/pooo-story/SKILL.md) | 剧情、对白、人物与场景设定、视觉风格提案 |
 | 剧情和人物设定 | [pooo-storyboard](skills/pooo-storyboard/SKILL.md) | 逐镜时间表、镜头作用、起止动作和对白位置 |
 | 已定分镜 | [pooo-direction](skills/pooo-direction/SKILL.md) | 机位、表演、光线、运镜、声音和剪辑交接 |
-| 文字设定、图片或实拍片段 | [pooo-assets](skills/pooo-assets/SKILL.md) | 可复用素材、缺图提示词与报价，获批后可制作候选图 |
+| 文字设定、图片或实拍片段 | [pooo-assets](skills/pooo-assets/SKILL.md) | 资产清单、可复用素材、缺图提示词与报价，获批后可制作候选图 |
 | 导演方案及配套分镜和设定 | [pooo-generation](skills/pooo-generation/SKILL.md) | 音画提示词、请求预览、估价、获批后试拍或批量生成、下载和重拍 |
 | 已生成的片段或自备有声视频 | [pooo-editing](skills/pooo-editing/SKILL.md) | MP4、选片记录和质量报告，有定时台词时另附字幕 |
 
@@ -83,6 +85,21 @@
 用 pooo-generation 接着已确认的导演方案做。把台词和声音写进每段提示词，预览两个模型的请求参数。
 ```
 
+## 参考资产规划与确认
+
+从导演方案进入视频生成前，**每次都要规划参考资产，可以不生成新图**。助手会结合实际镜头，列出需要保持一致的对象、涉及的镜头、已有素材和缺图数量。你已明确选择时，助手会沿用这个决定。
+
+![导演方案后规划资产，按需复用、生成或混合用图，也可只导出图片提示词或接受纯文字生成的风险](skills/asset-flow.svg)
+
+跨镜头出现的主角、不同造型、反复出现的场景和关键道具，默认建议准备参考图。普通背景或独立空镜可以只用文字。指定首帧或首尾帧时，必须提供对应位置的图片。
+
+```text
+用 pooo-assets 检查这份导演方案，按镜头列出必需和建议的参考图。
+优先用我已有的图片，缺的再用 AI 补。先给我看清单和预计费用，不上传、不出图。
+```
+
+只想自己出图，可以让助手「只导出参考图提示词」，流程到此结束。只想预览视频提示词或估价，也会先整理资产清单，之后无需配置密钥。决定试拍时，再确认用图方式和拍摄预算。
+
 ## 首次配置模型
 
 只做预览或估价无需密钥。准备生成时，可以先告诉助手你的选择。
@@ -108,7 +125,7 @@
 
 ## 从试拍到成片
 
-已有 Pooo 制作包时，把整个生成目录交给助手。下面每段话都可以单独复制。任务编号以你自己的清单为准。
+已有 Pooo 制作包时，把整个生成目录交给助手。旧版或仅预览的制作包可以估价。开始新拍摄前，助手会确认资产方案，另存可拍摄的制作包并重新报价。下面每段话都可以单独复制。任务编号以你自己的清单为准。
 
 ### 1. 先给一段戏估价
 
@@ -163,6 +180,7 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 
 | 想查看的内容 | 在哪里找 |
 | --- | --- |
+| 参考资产清单、选择和各段用图方式 | 新版生成目录中的 `asset-plan.json` |
 | 参考素材和候选图 | 素材目录的 `index.html`，出图后查看图片报价目录的 `run/review/index.html` |
 | 制作方案和模型请求预览 | 生成目录中的 `output.json` 和 `preview.json`。到这一步还没有视频 |
 | 每段下载的视频和任务状态 | 生成目录中的 `video-runs/任务编号/take-拍次/`，内有 `clip.mp4` 和 `state.json` |
@@ -278,10 +296,14 @@ python3 tools/deliver.py story pending ready-story --style confirm
 ```bash
 python3 tools/deliver.py storyboard draft-board ready-board --locked ready-story
 python3 tools/deliver.py direction draft-direction ready-direction --locked ready-board
-python3 tools/deliver.py generation draft-generation ready-generation --locked ready-direction --preview
+python3 tools/asset_plan.py ready-direction
+# 仅预览和估价
+python3 tools/deliver.py generation draft-generation ready-generation --locked ready-direction --assets preview --preview
 ```
 
-每一步检查 `delivery-check.json`。只有 `ready` 可以交接。遇到 `pending_style` 等待风格确认，遇到 `blocked` 查看 `checks`。如已[登记参考图](skills/pooo-assets/manifest.md)，生成阶段使用登记后的导演副本。
+资产清单根据场次列出可能出镜的人物，需要对照分镜核实。正式拍摄时，把 `--assets preview` 换成用户确认的 `--assets existing`（已有图）、`--assets generated`（AI 出图）、`--assets mixed`（混合）或 `--assets text-only`（接受一致性风险后纯文字生成），使用新的输出目录。`--preview` 只控制请求预览，不能代替资产选择。以上命令需要包含 `tools/asset_plan.py` 的版本。
+
+每个交付阶段检查 `delivery-check.json`。只有 `ready` 可以交接。遇到 `pending_style` 等待风格确认，遇到 `blocked` 查看 `checks`。如已[登记参考图](skills/pooo-assets/manifest.md)，生成阶段使用登记后的导演副本。
 
 最终的 `output.json` 包含项目、剧情、分镜、导演和生成任务。模型请求见 `preview.json`，原生音画的逐句时点见 `native-track.json`。
 

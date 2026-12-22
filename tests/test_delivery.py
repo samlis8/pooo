@@ -88,10 +88,54 @@ class DeliveryTests(unittest.TestCase):
         self.lock(bundle)
         put(self.raw, 'generation', bundle['generation'])
         put(self.raw, 'output', {})
-        result = self.gate('generation', '--locked', self.inputs, '--preview', '--flf')
-        self.assertEqual(result['changed'], ['output', 'preview'])
+        result = self.gate('generation', '--locked', self.inputs, '--preview', '--flf', '--assets', 'existing')
+        self.assertEqual(result['changed'], ['asset-plan', 'output', 'preview'])
         self.assertEqual(read(self.out / 'output.json'), bundle)
         self.assertEqual(len(read(self.out / 'preview.json')['requests']), 2*len(bundle['generation']['jobs']))
+
+    def test_asset_choice_required_even_for_external_inputs(self):
+        bundle = read(ROOT / 'examples/lantern-flf.json')
+        self.lock(bundle)
+        put(self.raw, 'generation', bundle['generation'])
+        report = self.gate('generation', '--locked', self.inputs, blocked=True)
+        self.assertIn('--assets', report['checks'][-1])
+
+    def test_text_only_cannot_send_images(self):
+        bundle = read(ROOT / 'examples/lantern-flf.json')
+        self.lock(bundle)
+        put(self.raw, 'generation', bundle['generation'])
+        report = self.gate('generation', '--locked', self.inputs, '--assets', 'text-only', blocked=True)
+        self.assertIn('text-only', report['checks'][-1])
+
+    def test_asset_inventory_and_text_choice(self):
+        bundle = read(ROOT / 'examples/threshing-novel.json')
+        self.lock(bundle)
+        put(self.raw, 'generation', bundle['generation'])
+        inventory = json.loads(subprocess.check_output(
+            [sys.executable, ROOT / 'tools/asset_plan.py', self.inputs]))
+        self.assertIn('characters/girl', inventory['recurring'])
+        self.assertIn('locations/threshing_ground', inventory['recurring'])
+        self.assertIn('props/letter', inventory['candidates'])
+        self.gate('generation', '--locked', self.inputs, '--assets', 'text-only')
+        plan = read(self.out / 'asset-plan.json')
+        self.assertEqual(plan['choice'], 'text-only')
+        self.assertEqual(plan['inventory'], inventory)
+
+    def test_image_choice_cannot_silently_fall_back_to_text(self):
+        bundle = read(ROOT / 'examples/threshing-novel.json')
+        self.lock(bundle)
+        put(self.raw, 'generation', bundle['generation'])
+        report = self.gate('generation', '--locked', self.inputs, '--assets', 'mixed', blocked=True)
+        self.assertIn('no images', report['checks'][-1])
+
+    def test_registered_portrait_cannot_replace_missing_endpoint(self):
+        bundle = read(ROOT / 'examples/lantern-flf.json')
+        uri = bundle['storyboard']['shots'][0]['keyframes'][0].pop('image_uri')
+        bundle['project']['characters'][0]['reference_images'] = [uri]
+        self.lock(bundle)
+        put(self.raw, 'generation', bundle['generation'])
+        report = self.gate('generation', '--locked', self.inputs, '--assets', 'existing', blocked=True)
+        self.assertIn('shots/shot_1/start', report['checks'][-1])
 
     def test_no_job_for_missing_asset(self):
         result = self.gate('generation', '--locked', CASES / '08', '--flf', '--preview', blocked=True)

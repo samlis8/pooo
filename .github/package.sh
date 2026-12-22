@@ -4,5 +4,5 @@ set -euo pipefail
 output=${1:?Provide an output directory}
 mkdir -p "$output"
 git archive --format=zip --prefix=pooo/ --output="$output/pooo.zip" HEAD -- \
-  README.md skills tools contracts examples
+  README.md README.en.md skills tools contracts examples
 (cd "$output" && shasum -a 256 pooo.zip > pooo.zip.sha256)

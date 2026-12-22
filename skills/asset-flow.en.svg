@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 632" width="1000" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">From direction to a trial shoot</title>
+  <desc id="desc">Plan references. Review and register selected images, or accept continuity risks for text-only video. Exporting image prompts ends the workflow.</desc>
+  <style>
+    text {font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;fill:#173446;text-anchor:middle;font-size:16px}
+    .label {font-size:19px;font-weight:bold}
+    .arrow {fill:none;stroke:#08736c;stroke-width:2.5;marker-end:url(#tip)}
+    .warm {fill:#924409}
+  </style>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#08736c"/></marker></defs>
+  <rect width="1000" height="632" rx="20" fill="#f0f6f6"/>
+  <path d="M0 20Q0 0 20 0H980Q1000 0 1000 20V72H0Z" fill="#173446"/>
+  <text x="500" y="45" style="fill:white;font-weight:bold;font-size:25px">From direction to a trial shoot</text>
+  <rect x="24" y="96" width="285" height="82" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="166" y="132" class="label">Direction</text>
+  <text x="166" y="157">Check cuts and continuity</text>
+  <rect x="357" y="96" width="286" height="82" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="500" y="132" class="label">Required asset plan</text>
+  <text x="500" y="157">List required and missing images</text>
+  <rect x="691" y="96" width="285" height="82" rx="12" fill="#fff2dc" stroke="#b6cccd"/>
+  <text x="833" y="132" class="label warm">Choose a route</text>
+  <text x="833" y="157">Reuse your prior decision</text>
+  <path class="arrow" d="M309 137H354"/>
+  <path class="arrow" d="M643 137H688"/>
+  <path d="M833 178V208H112M833 208H888" fill="none" stroke="#08736c" stroke-width="2.5"/>
+  <path class="arrow" d="M112 208V235"/>
+  <rect x="24" y="238" width="176" height="80" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="112" y="273" class="label">Existing images</text>
+  <text x="112" y="298">Check existing files</text>
+  <path class="arrow" d="M306 208V235"/>
+  <rect x="218" y="238" width="176" height="80" rx="12" fill="#fff2dc" stroke="#b6cccd"/>
+  <text x="306" y="273" class="label warm">Mix both</text>
+  <text x="306" y="298">Fill gaps with AI</text>
+  <path class="arrow" d="M500 208V235"/>
+  <rect x="412" y="238" width="176" height="80" rx="12" fill="#fff2dc" stroke="#b6cccd"/>
+  <text x="500" y="273" class="label warm">AI images</text>
+  <text x="500" y="298">Create new images</text>
+  <path class="arrow" d="M694 208V235"/>
+  <rect x="606" y="238" width="176" height="80" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="694" y="273" class="label">Text only</text>
+  <text x="694" y="298">Accept visual drift</text>
+  <path class="arrow" d="M888 208V235"/>
+  <rect x="800" y="238" width="176" height="80" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="888" y="273" class="label">Image prompts</text>
+  <text x="888" y="298">Export and stop</text>
+  <path class="arrow" d="M403 334V350"/>
+  <path d="M306 318V334H500V318" fill="none" stroke="#08736c" stroke-width="2.5"/>
+  <rect x="218" y="353" width="370" height="78" rx="12" fill="#fff2dc" stroke="#b6cccd"/>
+  <text x="403" y="387" class="label warm">Choose image model and set key</text>
+  <text x="403" y="412">Approve uploads and cost before generation</text>
+  <path class="arrow" d="M403 431V455"/>
+  <path class="arrow" d="M112 318V455"/>
+  <rect x="24" y="458" width="564" height="68" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="306" y="487" class="label">Review, select and register references</text>
+  <text x="306" y="512">Check approved URLs and shot assignments</text>
+  <path class="arrow" d="M306 526V551"/>
+  <path class="arrow" d="M694 318V551"/>
+  <rect x="24" y="554" width="758" height="62" rx="12" fill="#fff" stroke="#b6cccd"/>
+  <text x="403" y="580" class="label">Preview video request → Approve video budget → Shoot a trial</text>
+  <text x="403" y="605">Review the trial before approving further shots</text>
+</svg>

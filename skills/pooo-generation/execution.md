@@ -2,6 +2,8 @@
 
 Use the generation directory with its original delivery-check.json, output.json and native-track.json. Never edit the bundle. Keep quotes, approval files, clips, remote IDs and signed references local to this production. Preview and quote are offline. Never use a user's private production as a test fixture in Git.
 
+For new submissions check the approved asset-plan.json against the selected jobs. A legacy or preview-only package can still be inspected and estimated. Before shooting, [confirm the strategy](../pooo-assets/SKILL.md#plan-and-confirm), redeliver generation into a fresh directory and obtain a new quote and approval. Resume previously submitted jobs from their original directory without replanning.
+
 ## Quote before spending
 
 1. Follow [shared model setup](../model-setup.md) to choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. Use environment variables or the private user file. Never put credentials in prompts, logs or production files. References must be approved hosted HTTPS images. Disclose that the provider receives prompts and reference URLs. Never upload or host media implicitly.

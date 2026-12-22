@@ -15,7 +15,7 @@ from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools import adapters, pooo_config, video_provider
+from tools import adapters, asset_plan, pooo_config, video_provider
 from tools.validate import validate_bundle
 
 
@@ -77,7 +77,7 @@ def money(value):
     return Decimal(value)
 
 
-def quote(root, model, rate, currency, basis, ids=None, take=1):
+def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=False):
     bundle, track = production(root)
     use_saved_model = model is None
     if use_saved_model:
@@ -137,6 +137,16 @@ def quote(root, model, rate, currency, basis, ids=None, take=1):
         references=refs,
         total=str(total),
     )
+    plan_hash = read(root / "delivery-check.json")["sha256"].get("asset-plan")
+    if plan_hash:
+        data["asset_plan_sha256"] = plan_hash
+    if submitting:
+        path = root / "asset-plan.json"
+        require(plan_hash and path.is_file() and sha(path) == plan_hash,
+                "missing or changed asset plan; deliver generation with --assets")
+        plan = read(path)
+        require(plan.get("choice") != "preview" and plan == asset_plan.build(bundle, plan.get("choice")),
+                "confirm assets and deliver a new generation package before filming")
     if use_saved_model:
         data["use_saved_model"] = True
     return dict(data, sha256=digest(data))
@@ -257,7 +267,8 @@ def process(root, item, q, api, token, polls, resume, recovered_id):
 
 def run(root, q, approval, api, polls=120, resume=False, recover=None):
     ids = [item["id"] for item in q["jobs"]]
-    expected = quote(root, q["model"], q["rate"], q["currency"], q["basis"], ids, q["take"])
+    expected = quote(root, q["model"], q["rate"], q["currency"], q["basis"], ids, q["take"],
+                     submitting=not resume)
     if q.get("use_saved_model"):
         require(
             resume or pooo_config.preferred("video") == q["model"],
@@ -267,6 +278,9 @@ def run(root, q, approval, api, polls=120, resume=False, recover=None):
     if resume:
         # Moving the whole folder may only resume stored task IDs, never create jobs.
         expected["location"] = q["location"]
+        expected.pop("asset_plan_sha256", None)
+        if "asset_plan_sha256" in q:
+            expected["asset_plan_sha256"] = q["asset_plan_sha256"]
     expected["sha256"] = digest({k: v for k, v in expected.items() if k != "sha256"})
     require(
         digest(q) == digest(expected)

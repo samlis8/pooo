@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from tools import video_execute as video
+from tools import asset_plan, video_execute as video
 
 
 def production(root):
@@ -22,9 +22,10 @@ def production(root):
     return bundle, track
 
 
-def publish(root, bundle, track):
+def publish(root, bundle, track, choice="existing"):
     hashes = {}
-    for key, data in [("output", bundle), ("native-track", track)]:
+    for key, data in [("output", bundle), ("native-track", track),
+                      ("asset-plan", asset_plan.build(bundle, choice))]:
         path = root / (key + ".json")
         path.write_text(json.dumps(data))
         hashes[key] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -56,6 +57,45 @@ class Jobs(unittest.TestCase):
 
     def run_job(self, **kwargs):
         return video.run(self.root, self.q, self.approval, self.api, polls=1, **kwargs)
+
+    def test_route_change_invalidates_approval_even_with_identical_urls(self):
+        publish(self.root, self.bundle, self.track, "mixed")
+        with self.assertRaisesRegex(ValueError, "quote or approval mismatch"):
+            self.run_job()
+        self.api.submit.assert_not_called()
+
+    def test_preview_and_tampered_plan_never_submit(self):
+        publish(self.root, self.bundle, self.track, "preview")
+        with self.assertRaisesRegex(ValueError, "asset"):
+            self.run_job()
+        (self.root / "asset-plan.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "asset"):
+            self.run_job()
+        self.api.submit.assert_not_called()
+
+    def test_legacy_quote_without_plan_can_resume(self):
+        self.q.pop("asset_plan_sha256")
+        self.q.pop("sha256")
+        self.q["sha256"] = video.digest(self.q)
+        self.approval["quote_sha256"] = self.q["sha256"]
+        folder = video.folder(self.root, "job_01", 1)
+        folder.mkdir(parents=True)
+        video.record(folder / "state.json", {}, quote=self.q["sha256"], job_id="job_01",
+                     task_id="previous", status="running", take=1, production=self.q["production"])
+        self.assertEqual(self.run_job(resume=True)["job_01"], "running")
+        self.api.submit.assert_not_called()
+
+    def test_resume_does_not_require_new_asset_decision(self):
+        self.run_job()
+        (self.root / "asset-plan.json").unlink()
+        path = self.root / "delivery-check.json"
+        receipt = video.read(path)
+        del receipt["sha256"]["asset-plan"]
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "asset"):
+            self.run_job()
+        self.assertEqual(self.run_job(resume=True)["job_01"], "running")
+        self.assertEqual(self.api.submit.call_count, 1)
 
     def test_quote_and_guard(self):
         self.assertEqual(self.q["total"], "1.20")

@@ -9,7 +9,7 @@ from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools import adapters, review_direction as director, review_story, review_storyboard, validate
+from tools import adapters, asset_plan, review_direction as director, review_story, review_storyboard, validate
 from tools.prepare_storyboard import working_story
 from tools.native_audio import compile_prompts
 from tools import visual_style as visual
@@ -149,6 +149,7 @@ def check(data, locked, args, plan, repair=False):
         derived('native-track', track)
         bundle['generation'] = gen = compiled
         validate.validate_bundle(bundle, require_image_roles=True)
+    derived('asset-plan', asset_plan.build(bundle, args.assets))
     derived('output', bundle)
     if native or args.preview or args.model or 'preview' in data:
         models = list(dict.fromkeys(args.model or adapters.DEFAULT_MODELS))
@@ -168,7 +169,7 @@ def deliver(args):
     report = dict(stage=args.stage, status='blocked', checks=[], changed=[])
     target = args.output
     if args.stage != 'generation':
-        require(not (args.model or args.preview or args.flf), 'model flags require generation stage')
+        require(not (args.model or args.preview or args.flf or args.assets), 'model and asset flags require generation stage')
     require(not target.exists(), 'choose a new output directory')
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as name:
@@ -180,7 +181,7 @@ def deliver(args):
             if 'direction' in names:
                 names.append('handoff')
             if 'generation' in names:
-                names.extend(('profile', 'output', 'preview', 'native-plan', 'native-track'))
+                names.extend(('asset-plan', 'profile', 'output', 'preview', 'native-plan', 'native-track'))
             require(args.draft.is_dir(), 'missing draft directory')
             require(args.stage == 'story' or args.locked, 'missing --locked upstream directory')
             mode = getattr(args, 'style', None)
@@ -251,6 +252,7 @@ def main():
     parser.add_argument('--extract-duration', type=float, help='verified full unretimed source only')
     parser.add_argument('--keep-total', action='store_true')
     parser.add_argument('--lock-beat', action='append', default=[])
+    parser.add_argument('--assets', choices=asset_plan.CHOICES, help='confirmed reference strategy for generation')
     parser.add_argument('--flf', action='store_true')
     parser.add_argument('--preview', action='store_true')
     parser.add_argument('--model', choices=adapters.MODEL_IDS, action='append')

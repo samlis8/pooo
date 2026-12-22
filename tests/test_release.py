@@ -1,10 +1,12 @@
 """Exercise the distribution as an end user outside the repository."""
 
 import hashlib
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -20,6 +22,8 @@ class ReleaseTests(unittest.TestCase):
             archive = output / "pooo.zip"
             checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
             self.assertEqual((output / "pooo.zip.sha256").read_text().split(), [checksum, "pooo.zip"])
+            diagrams = {f"skills/{name}{lang}.svg" for name in ("workflow", "asset-flow")
+                        for lang in ("", ".en")}
             with zipfile.ZipFile(archive) as package:
                 self.assertIsNone(package.testzip())
                 for name in package.namelist():
@@ -27,13 +31,17 @@ class ReleaseTests(unittest.TestCase):
                     self.assertEqual(path.parts[0], "pooo")
                     self.assertNotIn("..", path.parts)
                     if not name.endswith("/"):
-                        self.assertIn(path.parts[1], {"README.md", "skills", "contracts", "tools", "examples"})
-                        if name != "pooo/skills/workflow.svg":
+                        self.assertIn(path.parts[1], {"README.md", "README.en.md", "skills", "contracts", "tools", "examples"})
+                        if path.relative_to("pooo").as_posix() not in diagrams:
                             self.assertIn(path.suffix, {".py", ".md", ".json", ".txt"})
                 package.extractall(output)
             project = output / "pooo"
-            self.assertTrue((project / "README.md").is_file())
-            self.assertTrue((project / "skills/workflow.svg").is_file())
+            for lang in ("", ".en"):
+                readme = (project / f"README{lang}.md").read_text(encoding="utf8")
+                images = set(re.findall(r"!\[.*?\]\((.*?)\)", readme))
+                self.assertEqual(images, {f"skills/{key}{lang}.svg" for key in ("workflow", "asset-flow")})
+                for image in images:
+                    self.assertTrue(ET.parse(project / image).getroot().tag.endswith("}svg"))
             self.assertEqual(
                 {p.parent.name for p in project.glob("skills/*/SKILL.md")},
                 {"pooo-story", "pooo-storyboard", "pooo-direction", "pooo-assets",
@@ -42,6 +50,7 @@ class ReleaseTests(unittest.TestCase):
             for args in [
                 ["tools/validate.py", "examples/threshing-novel.json"],
                 ["tools/adapters.py", "examples/threshing-novel.json", "--job", "segment_01"],
+                ["tools/asset_plan.py", "--help"],
                 ["tools/video_execute.py", "quote", "--help"],
                 ["tools/video_edit.py", "--help"],
             ]:

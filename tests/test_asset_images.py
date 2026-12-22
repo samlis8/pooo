@@ -162,7 +162,7 @@ class AssetImageTests(unittest.TestCase):
         bundle['generation']['jobs'][0].update(image_role='reference_image',reference_images=[url])
         write(draft/'generation.json',bundle['generation'])
         subprocess.run([sys.executable,'-B',root/'tools/deliver.py','generation',draft,
-                        self.root/'delivered','--locked',dest,'--preview'],capture_output=True,check=True)
+                        self.root/'delivered','--locked',dest,'--preview','--assets','mixed'],capture_output=True,check=True)
         requests = read(self.root/'delivered/preview.json')['requests']
         for request in requests:
             self.assertTrue(request['body']['content'][0]['text'].startswith(prefix))
