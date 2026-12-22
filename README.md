@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-1. 下载并解压完整项目。用能读写本地文件、运行命令的 AI 助手（如 Codex）打开同时包含 `skills/`、`tools/` 和 `contracts/` 的文件夹。日常创作无需 Git 或 Docker。
+1. 在 [GitHub Releases](https://github.com/samlis8/pooo/releases) 选择最新版本，下载 **`pooo.zip`** 并解压。若暂时没有发布版本，可从仓库主页选择 **Code → Download ZIP**。用能读写本地文件、运行命令的 AI 助手（如 Codex）打开同时包含 `skills/`、`tools/` 和 `contracts/` 的文件夹。日常创作无需 Git 或 Docker。
 2. 把下面这段话发给助手。第一次可以用项目自带的小说，也可以把路径换成自己的文件。
 3. 看完剧情后，告诉助手要保留或调整什么。如果你没指定画风，助手会先推荐一种，等你确认后再做分镜。
 
@@ -15,11 +15,13 @@
 先给我看剧情和推荐画风。确认后继续做分镜、导演方案和视频提示词，暂不出图或生成视频。
 ```
 
+精简包包含 6 个 Skill、工具、制作规范、示例和本说明。解压后请保留整个 `pooo/` 文件夹。需要开发或运行测试时，下载 GitHub 提供的 Source code 或克隆仓库。
+
 如果助手没有识别 Skill，可以说「先读 skills/pooo-story/SKILL.md，再按里面的流程执行」。
 
 | 你想做什么 | 需要准备什么 | 会调用付费媒体接口吗 |
 | --- | --- | --- |
-| 写剧本、做分镜、导出提示词或预览请求 | 完整项目和 Python 3.9 或更新版本 | 不会 |
+| 写剧本、做分镜、导出提示词或预览请求 | 解压后的项目和 Python 3.9 或更新版本 | 不会 |
 | 生成定妆图或视频片段 | 对应服务的 API Key、计费依据和获批预算。视频下载校验需 FFprobe | 确认本批任务、素材和预算后才会 |
 | 剪辑已有视频、导出字幕和质检 | 本地有声视频、FFmpeg 和 FFprobe | 不会 |
 
@@ -177,12 +179,12 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 
 剪辑需要 FFmpeg 支持 `libx264`、`aac` 和 `mov_text`，质检使用 `blackdetect` 和 `silencedetect`。可选的响度调整使用 `loudnorm`。检查视频切点和提取素材也需要 FFmpeg 与 FFprobe。
 
-[制作包结构](contracts/production.schema.json) · [阶段交付规则](skills/workflow.md) · [固定测试集与验收标准](tests/acceptance/README.md)
+[制作包结构](contracts/production.schema.json) · [阶段交付规则](skills/workflow.md) · [固定测试集与验收标准](https://github.com/samlis8/pooo/blob/main/tests/acceptance/README.md)
 
 <details>
 <summary><strong>在本地校验示例、预览请求和运行测试</strong></summary>
 
-在项目根目录运行。以下命令不会提交生成请求。
+在项目根目录运行。前两条命令可在精简包中执行，测试命令需要源码仓库。以下命令不会提交生成请求。
 
 ```bash
 python3 tools/validate.py examples/threshing-novel.json
@@ -244,5 +246,28 @@ python3 tools/video_edit.py --generation GEN --selection selection.json NEW_CUT
 ```
 
 例如 `{"J02":2}` 表示选用 J02 的第二拍。没有重拍或外部替换时可省略 `--selection selection.json`。自备有声素材可用 `--plan`，详见[剪辑说明](skills/pooo-editing/SKILL.md)。
+
+</details>
+
+<details>
+<summary><strong>打包与发布新版本（维护者）</strong></summary>
+
+推送到 `main` 时，GitHub Actions 会运行离线测试，并在临时目录中解压精简包，检查文件清单、校验和、示例和工具入口。只有推送格式为 `v主版本.次版本.修订号` 的标签并通过检查后，才会创建公开 Release。
+
+在源码仓库根目录预览当前提交的精简包。未提交的改动不会进入包内。
+
+```bash
+bash .github/package.sh results/package
+(cd results/package && shasum -a 256 -c pooo.zip.sha256)
+```
+
+准备发布时，更新 `.github/release-notes.md` 并提交，确认目标提交已推到 `main`。将下面的版本号换成未使用的新版本。推送标签会触发公开发布。
+
+```bash
+git tag -a v0.1.1 -m "Pooo v0.1.1"
+git push origin refs/tags/v0.1.1
+```
+
+在 [Actions](https://github.com/samlis8/pooo/actions/workflows/release.yml) 查看执行结果。发布附件为 `pooo.zip` 和 `pooo.zip.sha256`。GitHub 自动提供的源码归档会保留 `tests/`。
 
 </details>
