@@ -1,0 +1,34 @@
+{
+  "profiles": [
+    {
+      "id": "seedream-4.5",
+      "model": "bytedance/seedream-4.5",
+      "protocol": "replicate",
+      "price_usd": "0.04",
+      "source": "https://replicate.com/bytedance/seedream-4.5/api",
+      "max_references": 10,
+      "ratios": ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16"],
+      "input": {
+        "prompt_field": "prompt",
+        "references_field": "image_input",
+        "ratio_field": "aspect_ratio",
+        "fixed": {"max_images": 1, "sequential_image_generation": "disabled"}
+      }
+    },
+    {
+      "id": "nano-banana",
+      "model": "google/nano-banana",
+      "protocol": "replicate",
+      "price_usd": "0.039",
+      "source": "https://replicate.com/google/nano-banana/api/schema",
+      "max_references": 3,
+      "ratios": ["1:1", "3:2", "2:3", "4:3", "3:4", "4:5", "5:4", "16:9", "9:16"],
+      "input": {
+        "prompt_field": "prompt",
+        "references_field": "image_input",
+        "ratio_field": "aspect_ratio",
+        "fixed": {"output_format": "jpg"}
+      }
+    }
+  ]
+}

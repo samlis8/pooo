@@ -45,7 +45,7 @@ code{{color:#5a6764}}footer{{padding:36px 0}}a{{color:#126354}}
                     mark = i['interval']+' 秒'
                 else:
                     parts.append(f'<a href="{path}"><img loading="lazy" src="{path}" alt="{i["title"]}"></a>')
-                    mark = '帧 '+i['frame'] if 'frame' in i else '原图'
+                    mark = '帧 '+i['frame'] if 'frame' in i else ('模型生成，待确认' if 'prediction_id' in i else '原图')
                 parts.append(f'<small>{i["source"]} · {mark}</small>')
             parts.append(f'<p>{i["usage"]}</p><b>保留</b>　{i["preserve"]}<br><b>可变</b>　{i["vary"]}')
             if 'prompt' in i:
