@@ -1,0 +1,195 @@
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from tools import video_execute as video
+
+
+def production(root):
+    bundle = json.loads((Path(__file__).parents[1] / "examples/lantern-flf.json").read_text())
+    track = {"jobs": []}
+    t = 0
+    for job in bundle["generation"]["jobs"]:
+        job["prompt"] += "\n【原生音画】仅环境声"
+        end = t + job["duration_seconds"]
+        track["jobs"].append(dict(job_id=job["id"], start=t, end=end, dialogue=[]))
+        t = end
+    publish(root, bundle, track)
+    return bundle, track
+
+
+def publish(root, bundle, track):
+    hashes = {}
+    for key, data in [("output", bundle), ("native-track", track)]:
+        path = root / (key + ".json")
+        path.write_text(json.dumps(data))
+        hashes[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (root / "delivery-check.json").write_text(
+        json.dumps(dict(stage="generation", status="ready", readback=True, sha256=hashes))
+    )
+
+
+class Jobs(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.bundle, self.track = production(self.root)
+        self.api = Mock()
+        self.api.submit.return_value = "remote1"
+        self.api.query.return_value = ("running", None)
+        env = patch.dict(os.environ, {"ARK_API_KEY": "test-secret"}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"])
+        self.approval = dict(
+            quote_sha256=self.q["sha256"], max_cost="1.20", currency="CNY", references=self.q["references"]
+        )
+
+    def run_job(self, **kwargs):
+        return video.run(self.root, self.q, self.approval, self.api, polls=1, **kwargs)
+
+    def test_quote_and_guard(self):
+        self.assertEqual(self.q["total"], "1.20")
+        for field, value in [
+            ("max_cost", "1.19"),
+            ("currency", "USD"),
+            ("max_cost", "NaN"),
+            ("quote_sha256", "bad"),
+            ("references", []),
+        ]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                video.run(self.root, self.q, {**self.approval, field: value}, self.api)
+        self.q["total"] = "0.01"
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.api.submit.assert_not_called()
+
+    def test_reject_stale_missing_key_unknown_or_duplicate(self):
+        for ids in [["bad"], ["job_01", "job_01"]]:
+            with self.assertRaises(ValueError):
+                video.quote(self.root, "seedance", "1", "USD", "test", ids)
+        with patch.dict(os.environ, {"ARK_API_KEY": ""}), self.assertRaises(ValueError):
+            self.run_job()
+        (self.root / "output.json").write_text("{}")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.api.submit.assert_not_called()
+
+    def test_timeout_resume_and_terminal_failure(self):
+        self.assertEqual(self.run_job()["job_01"], "running")
+        self.api.query.return_value = ("failed", None)
+        self.assertEqual(self.run_job(resume=True)["job_01"], "failed")
+        self.assertEqual(self.run_job()["job_01"], "failed")
+        self.assertEqual(self.api.submit.call_count, 1)
+        self.assertEqual(self.api.query.call_args.args[-1], "remote1")
+
+    def test_lost_response_never_reposts(self):
+        self.api.submit.side_effect = ValueError("interrupted")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.assertEqual(self.api.submit.call_count, 1)
+        self.assertNotIn("test-secret", "".join(f.read_text() for f in self.root.rglob("*.json")))
+
+    def test_resume_never_creates_and_competing_submission(self):
+        with self.assertRaises(ValueError):
+            self.run_job(resume=True)
+
+        def submit(*args):
+            with self.assertRaises(ValueError):
+                self.run_job()
+            return "remote1"
+
+        self.api.submit.side_effect = submit
+        self.run_job()
+        self.assertEqual(self.api.submit.call_count, 1)
+
+    def test_failed_download_reuses_task(self):
+        self.api.query.return_value = ("succeeded", "https://cdn.example/movie")
+        self.api.download.side_effect = ValueError("interrupted")
+        for resume in [False, True]:
+            with self.assertRaises(ValueError):
+                self.run_job(resume=resume)
+        self.assertEqual(self.api.submit.call_count, 1)
+        self.assertEqual(self.api.download.call_count, 2)
+        self.assertFalse(list(self.root.rglob("clip.mp4")))
+
+    def test_retake_cannot_bypass_pending_or_original_approval(self):
+        self.run_job()
+        with self.assertRaises(ValueError):
+            video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"], 2)
+        self.api.query.return_value = ("failed", None)
+        self.run_job(resume=True)
+        newer = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"], 2)
+        with self.assertRaises(ValueError):
+            video.run(self.root, newer, self.approval, self.api, polls=1)
+        self.assertEqual(self.api.submit.call_count, 1)
+
+    def test_recovery_after_unknown_submit_with_known_remote_id(self):
+        self.api.submit.side_effect = ValueError("lost")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.assertEqual(self.run_job(resume=True, recover=("job_01", "remote1"))["job_01"], "running")
+        with self.assertRaises(ValueError):
+            self.run_job(resume=True, recover=("job_01", "different"))
+        self.assertEqual(self.api.submit.call_count, 1)
+
+    def test_prior_conflict_is_checked_before_batch(self):
+        self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_02"])
+        self.approval.update(quote_sha256=self.q["sha256"], references=self.q["references"])
+        self.run_job()
+        self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account")
+        self.approval.update(quote_sha256=self.q["sha256"], references=self.q["references"], max_cost="5")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.assertEqual(self.api.submit.call_count, 1)
+
+    def test_corrupt_media_can_be_retrieved_without_second_charge(self):
+        self.api.query.return_value = ("succeeded", "cdn")
+        self.api.download.side_effect = lambda url, path: path.write_bytes(b"not an MP4")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        state = video.read(video.folder(self.root, "job_01", 1) / "state.json")
+        self.assertEqual(state["status"], "invalid_media")
+        with self.assertRaises(ValueError):
+            self.run_job(resume=True)
+        self.assertEqual(self.api.submit.call_count, 1)
+
+    def test_approval_cannot_be_replayed_on_a_fresh_copy(self):
+        other = self.root / "fresh"
+        other.mkdir()
+        production(other)
+        with self.assertRaises(ValueError):
+            video.run(other, self.q, self.approval, self.api, polls=1)
+        self.api.submit.assert_not_called()
+
+    def test_pending_bad_selection_never_authorizes_first_take(self):
+        for rate in ["-1", "0", "Infinity", "1e-10", ""]:
+            with self.subTest(rate=rate), self.assertRaises(ValueError):
+                video.quote(self.root, "seedance", rate, "CNY", "account")
+        self.q["jobs"][0]["request"]["url"] = "https://example.org/"
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.api.submit.assert_not_called()
+
+    def test_known_rejection_is_recorded_and_requote_is_required(self):
+        from urllib.error import HTTPError
+
+        from tools import video_provider
+
+        rejected = HTTPError("https://example.test", 401, "test-secret", None, None)
+        with patch("tools.video_provider.build_opener") as opener:
+            opener.return_value.open.side_effect = rejected
+            with self.assertRaisesRegex(ValueError, "401") as error:
+                video.run(self.root, self.q, self.approval, video_provider, polls=1)
+            self.assertNotIn("test-secret", str(error.exception))
+            self.assertEqual(self.run_job()["job_01"], "failed")
+            self.assertEqual(opener.return_value.open.call_count, 1)
+        self.api.submit.assert_not_called()
+        video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"], 2)

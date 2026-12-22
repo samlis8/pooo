@@ -1,6 +1,6 @@
 ---
 name: pooo-generation
-description: Plan model-aware native audiovisual video jobs, synchronized dialogue and sound, reference assets, FLF and offline request previews from directed shots. Record actual attempts only when supplied.
+description: Plan model-aware native audiovisual video jobs, synchronized dialogue and sound, reference assets, FLF and offline request previews from directed shots. Quote and run explicitly approved jobs, resume remote tasks, download clips and request retakes. 视频生成、试拍、恢复、重拍。
 ---
 
 # Generation
@@ -23,3 +23,7 @@ Map recurring cast, locations and props by ID. Keep identity, wardrobe, voice, h
 2. Write [native-plan.json](native.md) in the draft. Read the script and timeline before mapping each speaker's visibility. If a required time, voice or position is unavailable, resolve it from approved evidence or identify the missing decision. Do not invent timecodes or words.
 3. Run `python3 tools/deliver.py generation DRAFT NEW_DIR --locked INPUT_DIR --preview` once with applicable flags, repeating `--model ID` for selected models. Add `--flf` for required FLF. Check the ready receipt and every model warning. Use the compiled generation.json, output.json, native-track.json and preview.json. Preserve actual attempts and errors. Never rewrite a submitted job as a fresh one.
 4. Review the **actual model text** against the edit, particularly speaker changes, offscreen bridges, sound and asset joins. Show the complete audiovisual prompts, provider settings, warnings and material gaps. An offline check cannot verify lip sync, vocal identity, timing or rendered media.
+
+## Optional execution
+
+For an existing ready generation package, reuse it directly. For actual video, estimates, retries or interrupted tasks follow [execution and recovery](execution.md). Preserve the offline route for prompt-only work. Never treat a request preview or a key as spending approval.

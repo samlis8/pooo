@@ -1,0 +1,35 @@
+# Video execution and recovery
+
+Use the generation directory with its original delivery-check.json, output.json and native-track.json. Never edit the bundle. Keep quotes, approval files, clips, remote IDs and signed references local to this production. Preview and quote are offline. Never use a user's private production as a test fixture in Git.
+
+## Quote before spending
+
+1. Choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. Use environment variables, never put credentials in prompts, logs or files. References must be approved hosted HTTPS images. Disclose that the provider receives prompts and reference URLs. Never upload or host media implicitly.
+2. Verify current account, region, resolution, audio, ratio, input type and billing terms. Consult the [MiniMax API](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) or [Ark guide](https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=zh). Use a current effective per-output-second estimate with a dated basis for this exact configuration. For token pricing derive it from the applicable usage estimate, rounding up, or use an estimate supplied by the user. Separate batches with different rates. If unavailable, keep the request preview and ask for the missing rate. Do not invent prices or promise a provider-side cap.
+3. Offer one representative trial first. Select jobs by generation job ID, never assume one shot per job. This release blocks unverified multi-shot models. A first frame can determine the output ratio, so check it against the edit. Inspect all warnings, reference URLs, dialogue and asset continuity before proposing submission.
+
+Run from the project root, replacing uppercase placeholders. Repeat --job to select jobs. Omitting it includes every job. Choose a new quote file outside GEN. Authorization is bound to the original GEN path for new submissions. Keep GEN and its video-runs directory together across sessions. After moving them only resume existing tasks.
+
+```sh
+python3 tools/video_execute.py quote GEN QUOTE.json --model seedance --job J01 --currency CNY --rate RATE --basis "SOURCE AND DATE"
+```
+
+Show model, job IDs, take, prompts, duration, resolution, warnings, references, unit rate, currency, estimate per job and total. The budget check applies to estimated costs for this batch only. Stop for explicit approval of these jobs, references and maximum estimated cost. If a hard billing ceiling is required, verify provider-side controls first. A key or previous approval grants no new spending authority.
+
+Only after approval, write a new local approval file with the exact sha256 and references array from the quote plus the approved currency and ceiling as decimal strings. Keep it outside the generation directory.
+
+```json
+{"quote_sha256":"APPROVED_DIGEST","references":[],"currency":"CNY","max_cost":"APPROVED_LIMIT"}
+```
+
+## Submit, recover and retake
+
+```sh
+python3 tools/video_execute.py execute GEN QUOTE.json APPROVAL.json
+python3 tools/video_execute.py resume GEN QUOTE.json APPROVAL.json
+```
+
+- Execute handles jobs in editorial order. Every new submission gets an exclusive GEN/video-runs/JOB/take-N directory before POST. Check state.json for status and task_id, clip.mp4 for a downloaded candidate. Read every status. Exit 0 means all downloaded, 2 means incomplete, 1 means blocked. An exception can leave later jobs unstarted. Resume only queries existing tasks and downloads results. It never submits. For an approved but unstarted remainder, use the original execute command only after confirming which jobs are still authorized. After a trial, quote only the remaining IDs.
+- Never erase or copy a production to bypass an existing claim. If submitting has no ID, reconcile against the provider console. Only with a verified matching remote ID use `resume GEN QUOTE.json APPROVAL.json --recover JOB_ID REMOTE_ID`. If uncertain stop and report. Do not resubmit after a timeout or download interruption. Resume restarts an interrupted file download from the beginning.
+- For a rejected candidate, failed, cancelled, expired or invalid-media task, quote the specific --job with --take 2 (then 3, etc.) and obtain fresh approval. Retakes use the same creative package. If changing prompts or reference bindings, recompile into a new ready generation directory and keep both versions. Document which previous task it replaces. Use the selected replacement path in the edit.
+- Review native audio and visible identity before approving a batch. If the user wants an assembled cut, pass the selected candidates to [pooo-editing](../pooo-editing/SKILL.md). Downloaded clips alone do not establish quality.
