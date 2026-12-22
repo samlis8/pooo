@@ -162,12 +162,15 @@ class NativeTests(unittest.TestCase):
             self.assertIn('native-plan',result.stdout)
             self.assertFalse((root/'blocked/output.json').exists())
             (draft/'native-plan.json').write_text(json.dumps(self.plan))
+            style = self.bundle['project']['visual_style']
+            (src/'visual-style.json').write_text(json.dumps(dict(status='confirmed',source='recommended',text=style)))
             result = run('ok')
             self.assertEqual(result.returncode,0,result.stdout + result.stderr)
             requests = json.loads((root/'ok/preview.json').read_text())['requests']
             self.assertEqual(len(requests),4)
             for r in requests:
                 prompt = r['body']['content'][0]['text']
+                self.assertEqual(prompt.count('【视觉风格】'+style+'\n'),1)
                 self.assertIn('环境：雨声',prompt)
                 if r['job_id']==self.j2:
                     self.assertIn('1–3秒画内',prompt)

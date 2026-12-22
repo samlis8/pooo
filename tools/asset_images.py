@@ -9,11 +9,11 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 if __package__:
-    from . import asset_provider as provider
+    from . import asset_provider as provider, visual_style as visual
     from .prepare_assets import digest, read, write, require, review
     from .image_estimate import render
 else:
-    import asset_provider as provider
+    import asset_provider as provider, visual_style as visual
     from prepare_assets import digest, read, write, require, review
     from image_estimate import render
 
@@ -83,7 +83,12 @@ def estimate(package, recipe, copies=None):
                 pending.append(ref)
         prompt = spec.get('prompt', item['prompt']).strip()
         require(prompt, f'{key}: empty prompt')
-        prompt = '\n'.join(filter(None, [recipe.get('style','').strip(),prompt]))
+        style = recipe.get('style','').strip()
+        if 'visual_style' in manifest:
+            require(not style or style == manifest['visual_style'], 'conflicting image recipe style')
+            prompt = visual.prompt(manifest['visual_style'], prompt)
+        else:
+            prompt = '\n'.join(filter(None, [style,prompt]))
         body = provider.build_input(profile,prompt,ratio,['asset:'+ref for ref in refs])
         jobs.append(dict(id=key, title=item['title'], target=item['target'], usage=item['usage'],
                          prompt=prompt, ratio=ratio, profile=profile['id'], refs=refs,

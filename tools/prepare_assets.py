@@ -10,10 +10,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if __package__:
-    from . import validate
+    from . import validate, visual_style as visual
     from .asset_review import review
 else:
-    import validate
+    import validate, visual_style as visual
     from asset_review import review
 
 
@@ -42,7 +42,7 @@ def write(path, data):
 def upstream(folder):
     if not folder:
         return {}, {}
-    keys = ('project', 'story', 'story-timed', 'storyboard', 'direction', 'editorial-timeline', 'handoff')
+    keys = ('project', 'story', 'story-timed', 'storyboard', 'direction', 'editorial-timeline', 'handoff', visual.KEY)
     files = {k: folder / (k+'.json') for k in keys if (folder / (k+'.json')).is_file()}
     hashes = {k: digest(f) for k, f in files.items()}
     if (folder / 'delivery-check.json').exists():
@@ -50,6 +50,8 @@ def upstream(folder):
         require(receipt['stage'] == 'direction' and receipt['status'] == 'ready' and
                 receipt['sha256'] == hashes and set(receipt['files']) == set(files), 'unverified direction')
     data = {k: read(f) for k, f in files.items()}
+    if visual.KEY in data:
+        visual.confirmed(data[visual.KEY], data['project'])
     schema = read(validate.SCHEMA)
     for k in ('project', 'story', 'storyboard', 'direction'):
         validate.validate_shape(data[k], schema['$defs'][k], schema)
@@ -127,6 +129,8 @@ def prepare(plan, sources, folder, dest):
                     status='comparison' if role == 'comparison' else 'candidate')
     manifest = dict(version=1, title=plan['title'], status='pending_review', upstream=hashes,
                     sources=provenance, items=plan['items'], joins=plan.get('joins', []))
+    if visual.KEY in data:
+        manifest['visual_style'] = data['project']['visual_style']
     write(dest/'assets.json', manifest)
     (dest/'index.html').write_text(review(manifest), encoding='utf-8')
     return dict(status='pending_review', manifest_sha256=digest(dest/'assets.json'),

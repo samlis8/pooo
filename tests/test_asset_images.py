@@ -138,10 +138,16 @@ class AssetImageTests(unittest.TestCase):
             folder.mkdir()
         for key in ('project','story','storyboard','direction'):
             write(src/(key+'.json'),bundle[key])
+        style = bundle['project']['visual_style']
+        write(src/'visual-style.json',dict(status='confirmed',source='specified',text=style))
         item = dict(id='guide',title='梅',target='characters/mei',role='image',
                     usage='站台',preserve='雨衣',vary='表情',prompt='雨夜站台上的梅')
         write(package/'asset-check.json',prepare(dict(title='站台',items=[item]),{},src,package))
-        recipe = dict(self.recipe,images=[dict(id='guide')])
+        recipe = dict(self.recipe,images=[dict(id='guide')],style='')
+        with self.assertRaisesRegex(ValueError,'conflicting image'):
+            images.estimate(package,dict(recipe,style='unapproved'))
+        prefix = '【视觉风格】'+style+'\n'
+        self.assertTrue(images.estimate(package,recipe)['jobs'][0]['input_preview']['prompt'].startswith(prefix))
         q = images.preview(package,recipe,self.out)
         images.execute(package,self.out,dict(quote_sha256=q['quote_sha256'],jobs=['guide'],
                        approved_refs=[],max_usd=str(self.price)))
@@ -154,6 +160,8 @@ class AssetImageTests(unittest.TestCase):
         subprocess.run([sys.executable,'-B',root/'tools/deliver.py','generation',draft,
                         self.root/'delivered','--locked',dest,'--preview'],capture_output=True,check=True)
         requests = read(self.root/'delivered/preview.json')['requests']
+        for request in requests:
+            self.assertTrue(request['body']['content'][0]['text'].startswith(prefix))
         self.assertEqual(requests[0]['body']['content'][1]['image_url']['url'],url)
 
     def test_old_approval_does_not_authorize_new_quote(self):

@@ -21,6 +21,8 @@ For example, with missing assets guide, pier and arrival in the review package:
 }
 ```
 
+For a linked production with a confirmed visual-style.json, always pass the full direction directory to prepare_assets.py. Omit recipe.style. Preview inserts the confirmed text before every image brief and rejects a competing style field. Rebuild the package and quote after a style change. Review the actual look of existing candidates before reusing them.
+
 An entry may override profile, ratio and prompt. Otherwise use the recipe defaults and the item's brief. Style prefixes every prompt. List dependencies first and specify each numbered input's role. Existing candidates are skipped as outputs. A missing dependency blocks its consumer until a new review and quote.
 
 ```sh

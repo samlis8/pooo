@@ -79,6 +79,17 @@ class AssetTests(unittest.TestCase):
                     prepare(dict(items=[dict(self.item,**changes)]),{},self.src,Path(out))
 
     def test_locked_snapshot_is_rechecked_and_stale_source_blocks(self):
+        self.check_snapshot()
+
+    def test_style_survives_registered_direction_copy(self):
+        record = dict(text=self.bundle['project']['visual_style'],status='confirmed',source='recommended')
+        write(self.src/'visual-style.json',record)
+        self.check_snapshot()
+        self.assertEqual(read(self.dest/'visual-style.json'),record)
+        self.assertEqual(read(self.review/'assets.json')['visual_style'],record['text'])
+        self.assertIn('visual-style',read(self.dest/'delivery-check.json')['sha256'])
+
+    def check_snapshot(self):
         notes = {s['shot_id']:dict(entry='a',exit='b',join='c',visible='d',post='e',refs='f',
                                    capture=s['camera_movement']+' | frame',blocks=[])
                  for s in self.bundle['direction']['shots']}

@@ -136,3 +136,42 @@ class DeliveryTests(unittest.TestCase):
     def test_missing_lock(self):
         report = self.gate('direction', blocked=True)
         self.assertIn('missing --locked', report['checks'][-1])
+
+    def test_pending_style_blocks_board_until_exact_approval(self):
+        for key in ('project','story'):
+            put(self.raw,key,read(CASES/'09'/(key+'.json')))
+        result = self.gate('story','--style','recommend')
+        self.assertEqual(result['status'],'pending_style')
+        pending = self.out
+        self.out = self.root/'blocked'
+        result = self.gate('storyboard','--locked',pending,blocked=True)
+        self.assertIn('upstream delivery blocked',result['checks'])
+        self.raw = pending
+        self.out = self.root/'confirmed'
+        self.assertEqual(self.gate('story','--style','confirm')['status'],'ready')
+        for key in ('project.json','story.json'):
+            self.assertEqual(read(self.out/key),read(pending/key))
+        self.assertEqual(read(self.out/'visual-style.json')['status'],'confirmed')
+        project = read(pending/'project.json')
+        project['visual_style'] = 'changed'
+        put(pending,'project',project)
+        self.out = self.root/'stale'
+        self.gate('story','--style','confirm',blocked=True)
+
+    def test_user_style_carries_into_board(self):
+        for key in ('project','story'):
+            put(self.raw,key,read(CASES/'09'/(key+'.json')))
+        project = read(self.raw/'project.json')
+        project['visual_style'] = '剪纸叠层，纸边透光'
+        put(self.raw,'project',project)
+        self.assertEqual(self.gate('story','--style','specified')['status'],'ready')
+        approved = self.out
+        self.out = self.root/'board'
+        put(self.raw,'storyboard',read(CASES/'09/storyboard.json'))
+        (self.raw/'scratch').mkdir()
+        put(self.raw,'scratch/plan',dict(shots={'s': dict(cut='亮稳',states={},moves=[
+            [2,'手指持续压着开关。'],[5,'指示灯由暗逐渐变绿。']])},
+            lines={'b':[2.5]},sync={'b':[['s',1,'during','仍在变色']]},custody=[]))
+        self.gate('storyboard','--locked',approved,'--keep-total')
+        self.assertEqual(read(self.out/'visual-style.json'),
+                         dict(text=project['visual_style'],status='confirmed',source='specified'))

@@ -12,6 +12,7 @@ if not __package__:
 from tools import adapters, review_direction as director, review_story, review_storyboard, validate
 from tools.prepare_storyboard import working_story
 from tools.native_audio import compile_prompts
+from tools import visual_style as visual
 
 STAGES = ('story', 'storyboard', 'direction', 'generation')
 SECTIONS = ('project',) + STAGES
@@ -81,6 +82,8 @@ def check(data, locked, args, plan, repair=False):
     if args.stage == 'story':
         return
 
+    if visual.KEY in data:
+        visual.confirmed(data[visual.KEY], project)
     board = data['storyboard']
     validate.validate_shape(board, schema['$defs']['storyboard'], schema)
     if board.get('mode', 'creative') == 'creative' and 'storyboard' not in locked:
@@ -120,6 +123,14 @@ def check(data, locked, args, plan, repair=False):
                 if not frame.get('image_uri'):
                     raise ValueError(f"{shot['id']} {frame['moment']} missing image_uri")
     gen = data['generation']
+    if visual.KEY in data:
+        styled = copy.deepcopy(gen)
+        for job in styled['jobs']:
+            text = visual.prompt(project['visual_style'], job['prompt'])
+            require(not job['attempts'] or job['prompt'] == text, 'cannot restyle attempted job')
+            job['prompt'] = text
+        derived('generation', styled)
+        gen = styled
     if 'profile' in data:
         require(gen['profile'] == data['profile'], 'generation profile mismatch')
     bundle = {key: data[key] for key in SECTIONS}
@@ -172,6 +183,15 @@ def deliver(args):
                 names.extend(('profile', 'output', 'preview', 'native-plan', 'native-track'))
             require(args.draft.is_dir(), 'missing draft directory')
             require(args.stage == 'story' or args.locked, 'missing --locked upstream directory')
+            mode = getattr(args, 'style', None)
+            require(not mode or args.stage == 'story', 'style decisions belong to story')
+            if args.stage == 'story':
+                require(mode == 'confirm' or not (args.draft/'visual-style.json').exists(),
+                        'use --style confirm for pending story or a fresh draft')
+            elif (args.locked/'visual-style.json').exists():
+                names.append(visual.KEY)
+            require(args.stage == 'story' or not (args.draft/'visual-style.json').exists()
+                    or visual.KEY in names, 'unexpected draft style')
             if args.locked:
                 require(args.locked.is_dir(), 'missing locked directory')
                 receipt = args.locked / 'delivery-check.json'
@@ -191,6 +211,9 @@ def deliver(args):
                 required = set(SECTIONS[:SECTIONS.index(args.stage)])
                 require(required <= locked.keys(), f'incomplete locked inputs: {sorted(required - locked.keys())}')
             data = {**locked, **load(args.draft, names)}
+            if mode:
+                data[visual.KEY] = visual.decision(args.draft, data['project'], mode)
+                names.append(visual.KEY)
             plan = load(args.draft, ['scratch/plan']).get('scratch/plan') if 'storyboard' in names else None
             original = copy.deepcopy(data)
             try:
@@ -206,7 +229,7 @@ def deliver(args):
             saved = load(temp, names)
             require(saved == data, 'disk readback mismatch')
             check(saved, locked, args, plan)
-            report.update(status='ready', files=sorted(saved), readback=True,
+            report.update(status='pending_style' if mode == 'recommend' else 'ready', files=sorted(saved), readback=True,
                           sha256={k: digest(temp, k) for k in saved})
         except ERRORS as error:
             report['checks'].append(str(error))
@@ -223,6 +246,7 @@ def main():
     parser.add_argument('draft', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--locked', type=Path, help='approved upstream files only')
+    parser.add_argument('--style', choices=('specified','recommend','confirm'), help='story visual decision')
     parser.add_argument('--source', type=Path, help='single novel excerpt')
     parser.add_argument('--extract-duration', type=float, help='verified full unretimed source only')
     parser.add_argument('--keep-total', action='store_true')
@@ -236,7 +260,7 @@ def main():
     except ERRORS as exc:
         report = dict(status='blocked', checks=[str(exc)])
     print(json.dumps(report, ensure_ascii=False))
-    return int(report['status'] != 'ready')
+    return int(report['status'] == 'blocked')
 
 
 if __name__ == '__main__':
