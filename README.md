@@ -10,7 +10,7 @@
 
 ### 一句话安装
 
-把下面这句话发给能联网并运行本地命令的 Codex。
+把下面这句话发给能联网并运行本地命令的智能体(Codex、Claude code、Cursor等)。
 
 ```text
 帮我安装 https://github.com/samlis8/pooo 的全部 6 个 Skill，按 README 运行 install.py 并检查安装结果。
