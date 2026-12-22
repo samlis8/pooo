@@ -42,7 +42,11 @@ class Jobs(unittest.TestCase):
         self.api = Mock()
         self.api.submit.return_value = "remote1"
         self.api.query.return_value = ("running", None)
-        env = patch.dict(os.environ, {"ARK_API_KEY": "test-secret"}, clear=False)
+        env = patch.dict(
+            os.environ,
+            {"ARK_API_KEY": "test-secret", "HOME": tmp.name, "USERPROFILE": tmp.name},
+            clear=False,
+        )
         env.start()
         self.addCleanup(env.stop)
         self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"])
@@ -193,3 +197,32 @@ class Jobs(unittest.TestCase):
             self.assertEqual(opener.return_value.open.call_count, 1)
         self.api.submit.assert_not_called()
         video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"], 2)
+
+    def test_file_key_and_preference(self):
+        from tools import pooo_config
+
+        with patch.dict(os.environ, {"ARK_API_KEY": ""}):
+            pooo_config.select("video", "seedance")
+            (self.root / ".pooo" / ".env").write_text("ARK_API_KEY=secure-local-key")
+            self.assertEqual(
+                video.quote(self.root, None, "0.12", "CNY", "account", ["job_01"])["jobs"], self.q["jobs"]
+            )
+            self.run_job()
+            self.assertEqual(self.api.submit.call_args.args[1], "secure-local-key")
+            self.assertNotIn("secure-local-key", "".join(f.read_text() for f in self.root.rglob("*.json")))
+
+    def test_default_change_blocks_new_submissions_but_allows_resume(self):
+        from tools import pooo_config
+
+        pooo_config.select("video", "seedance")
+        self.q = video.quote(self.root, None, "0.12", "CNY", "account", ["job_01"])
+        self.approval["quote_sha256"] = self.q["sha256"]
+        pooo_config.select("video", "minimax-h3")
+        with self.assertRaises(ValueError):
+            self.run_job()
+        self.api.submit.assert_not_called()
+        pooo_config.select("video", "seedance")
+        self.run_job()
+        pooo_config.select("video", "minimax-h3")
+        self.assertEqual(self.run_job(resume=True)["job_01"], "running")
+        self.assertEqual(self.api.submit.call_count, 1)

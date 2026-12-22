@@ -1,12 +1,18 @@
 """Submit one approved image-generation prediction to Replicate and return its bytes."""
 import base64
 import json
-import os
 import re
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener
+
+if __package__:
+    from .pooo_config import NoRedirect, credential
+else:
+    from pooo_config import NoRedirect, credential
+
+urlopen = build_opener(NoRedirect()).open
 
 
 REPLICATE_API = "https://api.replicate.com/v1"
@@ -104,7 +110,7 @@ def generate(profile, prompt, ratio, paths, *, on_submitted):
         raise ValueError("invalid image model")
     refs = [_data_uri(path) for path in paths]
     input_body = build_input(profile, prompt, ratio, refs)
-    token = os.environ.get("REPLICATE_API_TOKEN")
+    token = credential("REPLICATE_API_TOKEN")
     if not token:
         raise AssetProviderError("REPLICATE_API_TOKEN is required")
     create_url = f"{REPLICATE_API}/models/{model}/predictions"

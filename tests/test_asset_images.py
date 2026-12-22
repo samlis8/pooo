@@ -1,4 +1,5 @@
 import copy
+import os
 import shutil
 import tempfile
 import unittest
@@ -21,6 +22,9 @@ class AssetImageTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        env = patch.dict(os.environ, {'HOME':tmp.name,'USERPROFILE':tmp.name,'REPLICATE_API_TOKEN':'dummy'})
+        env.start()
+        self.addCleanup(env.stop)
         self.assets = self.root/'assets'
         self.assets.mkdir()
         self.out = self.root/'quote'
@@ -187,3 +191,35 @@ class AssetImageTests(unittest.TestCase):
         for path in self.api.call_args.args[3]:
             self.assertEqual(path.parent,next_dir/'inputs')
             self.assertTrue(images.provider._data_uri(path).startswith('data:image/jpeg;base64,'))
+
+    def test_missing_token_does_not_consume_approval(self):
+        decision = self.approve()
+        with patch.dict(os.environ, {'REPLICATE_API_TOKEN':''}):
+            with self.assertRaisesRegex(ValueError, 'REPLICATE_API_TOKEN'):
+                images.execute(self.assets,self.out,decision)
+        self.assertFalse((self.out/'run').exists())
+        self.api.assert_not_called()
+
+    def test_preference_resolved_in_preview_and_per_asset_override_kept(self):
+        from tools import pooo_config
+        self.recipe.pop('profile')
+        with self.assertRaisesRegex(ValueError, 'model'):
+            images.preview(self.assets,self.recipe,self.out)
+        self.assertFalse((self.root/'.pooo').exists())
+        pooo_config.select('image','nano-banana')
+        self.recipe['images'][1]['profile']='seedream-4.5'
+        images.preview(self.assets,self.recipe,self.out)
+        q=read(self.out/'quote.json')
+        self.assertEqual([j['profile'] for j in q['jobs']],['nano-banana','seedream-4.5','nano-banana'])
+        self.assertEqual(q['recipe']['profile'],'nano-banana')
+        self.assertNotIn('dummy',(self.out/'quote.json').read_text())
+
+    def test_changed_saved_model_invalidates_default_estimate(self):
+        from tools import pooo_config
+        pooo_config.select('image','seedream-4.5')
+        self.recipe.pop('profile')
+        approval=self.approve()
+        pooo_config.select('image','nano-banana')
+        with self.assertRaises(ValueError):
+            images.execute(self.assets,self.out,approval)
+        self.api.assert_not_called()

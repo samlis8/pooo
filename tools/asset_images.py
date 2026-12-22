@@ -12,10 +12,12 @@ if __package__:
     from . import asset_provider as provider, visual_style as visual
     from .prepare_assets import digest, read, write, require, review
     from .image_estimate import render
+    from .pooo_config import preferred, credential
 else:
     import asset_provider as provider, visual_style as visual
     from prepare_assets import digest, read, write, require, review
     from image_estimate import render
+    from pooo_config import preferred, credential
 
 PROFILES = Path(__file__).with_name('image_profiles.json')
 VISUAL = ('image', 'boundary')
@@ -59,6 +61,10 @@ def reference_bytes(path):
 def estimate(package, recipe, copies=None):
     sha, manifest, items = inventory(package)
     profiles = {m['id']:m for m in read(PROFILES)['profiles']}
+    if 'profile' not in recipe and any('profile' not in spec for spec in recipe['images']):
+        recipe = dict(recipe, profile=preferred('image'), use_saved_model=True)
+    if recipe.get('use_saved_model'):
+        require(recipe['profile']==preferred('image'), 'image model changed, request a new estimate')
     jobs, seen, total = [], set(), Decimal(0)
     for spec in recipe['images']:
         key = spec['id']
@@ -68,7 +74,9 @@ def estimate(package, recipe, copies=None):
             seen.add(key)
             continue
         require(item['status']=='missing', f'{key}: unexpected status')
-        profile = profiles[spec.get('profile', recipe['profile'])]
+        model = spec.get('profile', recipe.get('profile'))
+        require(model in profiles, 'select a supported image model')
+        profile = profiles[model]
         price = Decimal(profile['price_usd'])
         require(price.is_finite() and price > 0, 'unpriced model')
         ratio = spec.get('ratio', recipe['ratio'])
@@ -152,6 +160,7 @@ def execute(package, folder, decision):
     for key in refs:
         ref = q['inputs'][key]
         require(digest(folder/ref['file'])==ref['sha256'], 'changed upload copy')
+    require(credential('REPLICATE_API_TOKEN'), 'configure REPLICATE_API_TOKEN before submitting')
     run = folder/'run'
     run.mkdir()  # Exclusive claim before any network access, even if a response is lost.
     write(run/'approval.json',decision)

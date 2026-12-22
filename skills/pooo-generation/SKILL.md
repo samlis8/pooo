@@ -26,4 +26,4 @@ Map recurring cast, locations and props by ID. Keep identity, wardrobe, voice, h
 
 ## Optional execution
 
-For an existing ready generation package, reuse it directly. For actual video, estimates, retries or interrupted tasks follow [execution and recovery](execution.md). Preserve the offline route for prompt-only work. Never treat a request preview or a key as spending approval.
+For an existing ready generation package, reuse it directly. For new video generation first follow [model selection and local key setup](../model-setup.md). For actual video, estimates, retries or interrupted tasks follow [execution and recovery](execution.md). Preserve the offline route for prompt-only work. Never treat a request preview or a key as spending approval.

@@ -6,7 +6,7 @@ Start with [a review package](manifest.md). A text-only plan needs no --source. 
 
 Design for the intended use. Make identity and wardrobe legible for a character, spatial relationships and light for a location, scale and working parts for a prop, and the exact pose, contact and screen direction at a cut for a keyframe. Distinguish source facts from proposed design choices. Do not invent a locked cut for a standalone brief.
 
-Create a task-local recipe. Select a compatible profile from [the catalog](../../tools/image_profiles.json) by reference count, aspect ratio, cost and requested look. Check current model schema and price before spending. Each entry represents a single-output, per-image contract. Other protocols or metering require a verified adapter. Never drop inputs to fit a profile.
+Follow [shared model setup](../model-setup.md) before actual generation. Create a task-local recipe. Use the user’s compatible profile from [the catalog](../../tools/image_profiles.json) by reference count, aspect ratio, cost and requested look. Check current model schema and price before spending. Each entry represents a single-output, per-image contract. Other protocols or metering require a verified adapter. Never drop inputs to fit a profile.
 
 For example, with missing assets guide, pier and arrival in the review package:
 
@@ -39,7 +39,7 @@ Record the approved quote digest from preview, selected jobs, spending ceiling i
 {"quote_sha256":"<digest>","jobs":["guide"],"max_usd":"0.04","approved_refs":[]}
 ```
 
-Use an authorized REPLICATE_API_TOKEN in the process environment only. Never include it in files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
+Read REPLICATE_API_TOKEN through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
 
 ```sh
 python3 -B tools/asset_images.py execute PACKAGE NEW_QUOTE APPROVAL.json

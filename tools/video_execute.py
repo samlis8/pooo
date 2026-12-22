@@ -15,7 +15,7 @@ from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools import adapters, video_provider
+from tools import adapters, pooo_config, video_provider
 from tools.validate import validate_bundle
 
 
@@ -79,6 +79,10 @@ def money(value):
 
 def quote(root, model, rate, currency, basis, ids=None, take=1):
     bundle, track = production(root)
+    use_saved_model = model is None
+    if use_saved_model:
+        model = pooo_config.preferred("video")
+    require(model in adapters.MODEL_IDS, "select a supported video model")
     unit = money(rate)
     require(currency in ("USD", "CNY") and basis.strip(), "currency and rate source required")
     jobs = bundle["generation"]["jobs"]
@@ -133,6 +137,8 @@ def quote(root, model, rate, currency, basis, ids=None, take=1):
         references=refs,
         total=str(total),
     )
+    if use_saved_model:
+        data["use_saved_model"] = True
     return dict(data, sha256=digest(data))
 
 
@@ -252,10 +258,16 @@ def process(root, item, q, api, token, polls, resume, recovered_id):
 def run(root, q, approval, api, polls=120, resume=False, recover=None):
     ids = [item["id"] for item in q["jobs"]]
     expected = quote(root, q["model"], q["rate"], q["currency"], q["basis"], ids, q["take"])
+    if q.get("use_saved_model"):
+        require(
+            resume or pooo_config.preferred("video") == q["model"],
+            "video model changed, request a new quote",
+        )
+        expected["use_saved_model"] = True
     if resume:
         # Moving the whole folder may only resume stored task IDs, never create jobs.
         expected["location"] = q["location"]
-        expected["sha256"] = digest({k: v for k, v in expected.items() if k != "sha256"})
+    expected["sha256"] = digest({k: v for k, v in expected.items() if k != "sha256"})
     require(
         digest(q) == digest(expected)
         and approval["quote_sha256"] == expected["sha256"]
@@ -266,7 +278,9 @@ def run(root, q, approval, api, polls=120, resume=False, recover=None):
     )
     require(type(polls) is int and polls > 0, "positive polls required")
     require(shutil.which("ffprobe"), "install ffprobe before submitting")
-    token = os.environ.get(expected["jobs"][0]["request"]["auth_env"], "").strip()
+    name = expected["jobs"][0]["request"]["auth_env"]
+    require(name == pooo_config.key_name("video", q["model"]), "credential mismatch")
+    token = pooo_config.credential(name)
     require(token, "missing video provider credential")
     require(not recover or (resume and recover[0] in ids and recover[1]), "invalid recovery target")
     for key in ids:
@@ -310,7 +324,9 @@ def main():
         cmd.add_argument("generation", type=Path)
         cmd.add_argument("quote", type=Path)
         if action == "quote":
-            cmd.add_argument("--model", required=True, choices=adapters.MODEL_IDS)
+            cmd.add_argument(
+                "--model", choices=adapters.MODEL_IDS, help="defaults to saved video preference"
+            )
             cmd.add_argument("--job", action="append")
             cmd.add_argument("--take", type=int, default=1)
             cmd.add_argument("--rate", required=True, help="estimated price per generated second")
