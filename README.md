@@ -248,26 +248,3 @@ python3 tools/video_edit.py --generation GEN --selection selection.json NEW_CUT
 例如 `{"J02":2}` 表示选用 J02 的第二拍。没有重拍或外部替换时可省略 `--selection selection.json`。自备有声素材可用 `--plan`，详见[剪辑说明](skills/pooo-editing/SKILL.md)。
 
 </details>
-
-<details>
-<summary><strong>打包与发布新版本（维护者）</strong></summary>
-
-推送到 `main` 时，GitHub Actions 会运行离线测试，并在临时目录中解压精简包，检查文件清单、校验和、示例和工具入口。只有推送格式为 `v主版本.次版本.修订号` 的标签并通过检查后，才会创建公开 Release。
-
-在源码仓库根目录预览当前提交的精简包。未提交的改动不会进入包内。
-
-```bash
-bash .github/package.sh results/package
-(cd results/package && shasum -a 256 -c pooo.zip.sha256)
-```
-
-准备发布时，更新 `.github/release-notes.md` 并提交，确认目标提交已推到 `main`。将下面的版本号换成未使用的新版本。推送标签会触发公开发布。
-
-```bash
-git tag -a v0.1.1 -m "Pooo v0.1.1"
-git push origin refs/tags/v0.1.1
-```
-
-在 [Actions](https://github.com/samlis8/pooo/actions/workflows/release.yml) 查看执行结果。发布附件为 `pooo.zip` 和 `pooo.zip.sha256`。GitHub 自动提供的源码归档会保留 `tests/`。
-
-</details>
