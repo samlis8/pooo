@@ -19,6 +19,38 @@ def time(value):
     return Decimal(str(value))
 
 
+# Only director prose is in film time. Keep durations, quotes and draft visuals intact.
+_NUMBER = r'\d+(?:\.\d+)?'
+_UNIT = r'(?:秒|s(?![a-zA-Z]))'
+_TIME_MARK = re.compile(
+    r'“[^”]*”|「[^」]*」|"[^"]*"|'
+    rf'(?<![\d.])(?P<a>{_NUMBER})(?:\s*(?:{_UNIT})?\s*[-~–—至到]\s*(?P<b>{_NUMBER}))?\s*{_UNIT}'
+)
+
+
+def local_marks(value, origin, stop, sid):
+    def convert(match):
+        result = match.group()
+        if not match['a']:
+            return result
+        before = value[:match.start()].rstrip()
+        after = value[match.end():].lstrip()
+        if before.endswith(('持续', '时长', '用时', '最后', '保留', '停留', '间隔')) or after.startswith('内'):
+            return result
+        explicit = before.endswith(('从', '至', '到', '于', '在', '第', '@')) or match['b']
+        if not explicit and (time(match['a']) < origin or (before and before[-1] not in '，。；：,;:')):
+            return result
+        for group in ('b', 'a'):
+            if not match[group]:
+                continue
+            stamp = time(match[group])
+            require(origin <= stamp <= stop, f'{sid}: director time {stamp} outside job')
+            start, end = match.span(group)
+            result = result[:start-match.start()] + format(stamp-origin, 'f') + result[end-match.start():]
+        return result
+    return _TIME_MARK.sub(convert, value)
+
+
 def compile_prompts(bundle, timeline, plan):
     """Inputs already passed validate_bundle and check_timeline. Never retime a line."""
     require(isinstance(plan, dict), 'native-plan.json required for native dialogue')
@@ -34,7 +66,7 @@ def compile_prompts(bundle, timeline, plan):
         require(text(voice['name']) and text(voice['timbre']), f'{key}: missing name or timbre')
     shots = {s['id']: s for s in bundle['storyboard']['shots']}
     rows = {s['shot_id']: s for s in timeline['shots']}
-    sounds = {s['shot_id']: s['sound'] for s in bundle['direction']['shots']}
+    directions = {s['shot_id']: s for s in bundle['direction']['shots']}
     require(set(views) == {k for k, r in rows.items() if r['dialogue_refs']},
             'visibility must cover exactly shots with dialogue, including carries')
     gen = deepcopy(bundle['generation'])
@@ -55,7 +87,7 @@ def compile_prompts(bundle, timeline, plan):
         allowed = {cid for sid in scene_ids for cid in scenes[sid]['character_ids']}
         require(isinstance(cast, list) and set(cast) <= allowed and len(set(cast)) == len(cast),
                 f'{key}: invalid visible cast')
-        cues, sound_rows = {}, []
+        cues, sound_rows, marks = {}, [], []
         for sid in ids:
             row = rows[sid]
             left, right = time(row['start_seconds']), time(row['end_seconds'])
@@ -77,7 +109,25 @@ def compile_prompts(bundle, timeline, plan):
                 expected = time(cue['parts'][-1]['end'] if cue['parts'] else cue['start'])
                 require(expected == start < end and b-origin == time(cue['end']), f'{sid}: gap or duplicate speech {pair}')
                 cue['parts'].append(dict(shot=sid, start=float(start), end=float(end), mode=mode))
-            sound_rows.append(dict(shot=sid, start=float(left-origin), end=float(right-origin), **sounds[sid]))
+            direction = directions[sid]
+            sound = direction['sound']
+
+            def local(value):
+                result = local_marks(value, origin, stop, sid)
+                for ref in refs:
+                    line = lines[ref['beat_id'], ref['line_index']]
+                    for opening, closing in (('“', '”'), ('「', '」'), ('"', '"')):
+                        result = result.replace(opening + line['text'] + closing,
+                                                voices[line['speaker_id']]['name'] + '的本句')
+                return result
+
+            sound_rows.append(dict(shot=sid, start=float(left-origin), end=float(right-origin),
+                                   ambience=local(sound['ambience']), music=local(sound['music']),
+                                   effects=[local(effect) for effect in sound['effects']]))
+            if refs and any(q in direction['performance'] for q in ('“', '「', '"')):
+                marks.append(f"{left-origin}–{right-origin}秒表演：{local(direction['performance'])}")
+            label = '段末衔接' if sid == ids[-1] else '切点'
+            marks.append(f"{right-origin}秒{label}：{local(direction['transition_out'])}")
         base = job['prompt'].partition(MARK)[0].rstrip()
         require(text(base), f'{key}: missing visual prompt')
         require(not any(re.search(r'(?:^|[“「：:"\s])' + re.escape(line['text']) + r'(?=$|[”」"\s，。！？])', base)
@@ -96,6 +146,8 @@ def compile_prompts(bundle, timeline, plan):
         for r in sound_rows:
             fx = '、'.join(r['effects']) or '以环境声为主'
             script.append(f"{r['start']:g}–{r['end']:g}秒｜环境：{r['ambience']}。动效：{fx}。音乐：{r['music']}")
+        script.append('导演标记（仅供对位，不朗读，段末衔接留给剪辑）：')
+        script.extend(marks)
         compiled = base + '\n' + '\n'.join(script)
         require(not job['attempts'] or compiled == job['prompt'], f'{key}: cannot rewrite attempted job')
         job['prompt'] = compiled

@@ -52,6 +52,46 @@ class NativeTests(unittest.TestCase):
         self.bundle['generation'] = gen
         self.assertEqual(self.compile(), (gen, track))
 
+    def test_director_timecodes_are_local_but_durations_and_dialogue_are_not(self):
+        shot = self.bundle['direction']['shots'][1]
+        shot['sound'] = dict(ambience='10–12.5秒有雨', effects=['雨声到13.2秒，持续1秒', '从14s到15s'],
+                             music='最后2秒渐弱，持续1–2秒，在1秒内淡出')
+        shot['transition_out'] = '在18秒切黑'
+        self.line['text'] = '等我12秒。'
+        gen, track = self.compile()
+        prompt = gen['jobs'][1]['prompt']
+        for phrase in ('0–2.5秒有雨', '雨声到3.2秒，持续1秒', '从4s到5s', '最后2秒渐弱，持续1–2秒，在1秒内淡出', '在8秒切黑', '等我12秒。'):
+            self.assertIn(phrase, prompt)
+        self.assertEqual(track['jobs'][1]['sound'][0]['effects'][0], '雨声到3.2秒，持续1秒')
+        self.assertEqual(shot['sound']['effects'][0], '雨声到13.2秒，持续1秒')
+        self.bundle['generation'] = gen
+        self.assertEqual(self.compile(), (gen, track))
+
+    def test_invalid_explicit_director_time_blocks(self):
+        self.bundle['direction']['shots'][1]['sound']['effects'] = ['脚步到19秒']
+        with self.assertRaisesRegex(ValueError, 'outside job'):
+            self.compile()
+
+    def test_preserve_directed_cut_and_word_cue_without_splitting_line(self):
+        self.bridge()
+        jobs = self.bundle['generation']['jobs']
+        jobs[0].update(shot_ids=[self.a,self.b], duration_seconds=18)
+        jobs.pop()
+        del self.plan['cast'][self.j2]
+        first, second = self.bundle['direction']['shots']
+        first['transition_out'] = '“真的”之后切听者'
+        second['performance'] = '尾字“吗”放轻'
+        prompt = self.compile()[0]['jobs'][0]['prompt']
+        self.assertIn('10秒切点：“真的”之后切听者', prompt)
+        self.assertIn('尾字“吗”放轻', prompt)
+        self.assertEqual(prompt.count(self.line['text']), 1)
+
+    def test_director_quote_does_not_create_another_spoken_line(self):
+        self.bundle['direction']['shots'][1]['performance'] = '台词：「真的是你吗？」轻声'
+        prompt = self.compile()[0]['jobs'][1]['prompt']
+        self.assertEqual(prompt.count('真的是你吗？'), 1)
+        self.assertIn('轻声', prompt)
+
     def test_no_half_line_across_jobs(self):
         self.bridge()
         with self.assertRaisesRegex(ValueError, 'split dialogue'):
