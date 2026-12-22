@@ -10,7 +10,7 @@
 
 ### 一句话安装
 
-把下面这句话发给能联网并运行本地命令的智能体(Codex、Claude code、Cursor等)。
+将以下指令发送给任意支持联网和本地命令执行的 AI 智能体，即可安装完整的 Pooo 系列 Skills。
 
 ```text
 帮我安装 https://github.com/samlis8/pooo 的全部 6 个 Skill，按 README 运行 install.py 并检查安装结果。
@@ -18,7 +18,11 @@
 
 助手会从 GitHub 的 `main` 分支获取整套文件。安装需要 Python 3.9 或更高版本。脚本会检查 FFmpeg 和 FFprobe，缺少它们仍能写剧本、做分镜和预览提示词。安装不需要 API Key，不会调用生成服务。
 
-安装完成后，在自己的创作文件夹打开新对话，输入 `$pooo-` 查看六个 Skill。如果列表没有刷新，重启 Codex。作品默认保存在创作文件夹的 `results/` 下。
+安装完成后，在自己的创作文件夹打开新对话。作品默认保存在该文件夹的 `results/` 下。如果智能体没有自动识别 Pooo，可以在第一次创作前发给它这条指令。
+
+```text
+请先读取 ~/.agents/skills/pooo/skills/pooo-story/SKILL.md，再按其中的流程处理我接下来的创作需求。
+```
 
 ### 更新与手动安装
 
@@ -46,7 +50,7 @@ git pull --ff-only
 python3 install.py
 ```
 
-脚本将六个 Skill、共享工具、制作规范和示例一起复制到 [Codex 用户级 Skill 目录](https://developers.openai.com/codex/skills/) 下的 `~/.agents/skills/pooo/`。请核对退出状态、六个名称和媒体依赖提示。相同版本会显示 `unchanged`。发现已有同名独立 Skill、非本工具管理的目标目录或本地修改时，先报告冲突并保留文件。安装完成后无需保留下载目录，个人配置仍在 `~/.pooo/`。
+脚本将六个 Skill、共享工具、制作规范和示例一起复制到 `~/.agents/skills/pooo/`。请核对退出状态、六个名称和媒体依赖提示。相同版本会显示 `unchanged`。发现已有同名独立 Skill、非本工具管理的目标目录或本地修改时，先报告冲突并保留文件。安装完成后无需保留下载目录，个人配置仍在 `~/.pooo/`。
 
 需要固定版本时可在 [Releases](https://github.com/samlis8/pooo/releases) 下载 `pooo.zip`。旧包若没有安装脚本，可直接用助手打开解压后的项目目录，按包内说明使用。
 

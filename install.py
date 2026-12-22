@@ -1,4 +1,4 @@
-"""Install or refresh the complete Pooo suite for the current Codex user, offline."""
+"""Install or refresh the complete Pooo suite for the current user, offline."""
 import hashlib
 import json
 import os

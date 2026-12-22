@@ -10,7 +10,7 @@
 
 ### Install with one prompt
 
-Send the following prompt to an AI agent that can access the internet and run local commands, such as Codex, Claude Code, or Cursor.
+Send the following prompt to any AI agent with internet access and local command execution capabilities to install the complete Pooo Skill suite.
 
 ```text
 Install all six Pooo Skills from https://github.com/samlis8/pooo using install.py as described in the README, then check the installation.
@@ -18,7 +18,11 @@ Install all six Pooo Skills from https://github.com/samlis8/pooo using install.p
 
 The assistant gets the full suite from the GitHub `main` branch. You need Python 3.9 or later. The installer checks for FFmpeg and FFprobe. You can still write scripts, storyboard and preview prompts without them. Installation needs no API key and makes no generation requests.
 
-Open a new chat in your creative workspace and type `$pooo-` to see the six Skills. Restart Codex if the list hasn't refreshed. Work goes into `results/` in that workspace by default.
+After installation, open a new chat in your creative workspace. Your work goes into `results/` there by default. If your agent does not discover Pooo automatically, give it this instruction before your first request.
+
+```text
+Read ~/.agents/skills/pooo/skills/pooo-story/SKILL.md and follow its instructions for my next request.
+```
 
 ### Updates and manual installation
 
@@ -46,7 +50,7 @@ git pull --ff-only
 python3 install.py
 ```
 
-The script copies all six Skills, tools, contracts and examples into `~/.agents/skills/pooo/` under the [Codex user Skills directory](https://developers.openai.com/codex/skills/). Check the exit status, six Skill names and media tool report. The same version reports `unchanged`. If a standalone Skill conflicts, the target is unmanaged or installed files have local edits, report the conflict and preserve the files. You can discard the downloaded source after installation. Personal settings stay in `~/.pooo/`.
+The script copies all six Skills, tools, contracts and examples into `~/.agents/skills/pooo/`. Check the exit status, six Skill names and media tool report. The same version reports `unchanged`. If a standalone Skill conflicts, the target is unmanaged or installed files have local edits, report the conflict and preserve the files. You can discard the downloaded source after installation. Personal settings stay in `~/.pooo/`.
 
 For a fixed version, download `pooo.zip` from [Releases](https://github.com/samlis8/pooo/releases). For older packages without the installer, open the extracted folder in your assistant and follow the bundled README.
 

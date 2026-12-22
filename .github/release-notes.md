@@ -1,4 +1,4 @@
-下载下方 **pooo.zip**，解压后用 Codex 等 AI 助手打开 `pooo/` 文件夹，按 README 开始创作。精简包包含 6 个 Skill、运行工具、制作规范和示例。需要测试代码时请下载 Source code。
+下载下方 **pooo.zip**，解压后用支持本地命令执行的 AI 智能体打开 `pooo/` 文件夹，按 README 开始创作。精简包包含 6 个 Skill、运行工具、制作规范和示例。需要测试代码时请下载 Source code。
 
 可选校验文件为 `pooo.zip.sha256`。本地校验需要 Python 3.9+，视频剪辑与质检还需要 FFmpeg 和 FFprobe。
 

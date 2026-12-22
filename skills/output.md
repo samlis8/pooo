@@ -4,7 +4,7 @@ Read this when a Pooo Skill produces results. Apply the user's explicit output l
 
 ## Locate tools and the workspace
 
-The Pooo root is the folder containing this file's parent `skills/` alongside `tools/`, `contracts/` and `examples/`. For an installed Skill, go up from `skills/pooo-*/SKILL.md` to that root. Use it for bundled examples and tool commands, regardless of where the user opens Codex. Keep the user's original working directory as the creative workspace. Resolve inputs and output paths there before running tools with absolute paths. Never store work, drafts or credentials in the installed suite.
+The Pooo root is the folder containing this file's parent `skills/` alongside `tools/`, `contracts/` and `examples/`. For an installed Skill, go up from `skills/pooo-*/SKILL.md` to that root. Use it for bundled examples and tool commands, regardless of the agent’s working directory. Keep the user's original working directory as the creative workspace. Resolve inputs and output paths there before running tools with absolute paths. Never store work, drafts or credentials in the installed suite.
 
 ## Choose the task folder
 
