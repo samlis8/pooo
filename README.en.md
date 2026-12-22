@@ -10,7 +10,7 @@
 
 ### Install with one prompt
 
-Send this to Codex with internet access and permission to run local commands.
+Send the following prompt to an AI agent that can access the internet and run local commands, such as Codex, Claude Code, or Cursor.
 
 ```text
 Install all six Pooo Skills from https://github.com/samlis8/pooo using install.py as described in the README, then check the installation.
