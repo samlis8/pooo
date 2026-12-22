@@ -1,5 +1,6 @@
 """Offline conversion of Pooo jobs to official video generation request bodies."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -11,26 +12,39 @@ else:
 
 MIN_JOB_SECONDS, MAX_JOB_SECONDS = 4, 15
 DEFAULT_MODELS = ("minimax-h3", "seedance")
-SEEDANCE_MODEL = "doubao-seedance-2-0-260128"
+MODEL_PROFILES_PATH = Path(__file__).with_name("model_profiles.json")
+NATIVE_AUDIO_MARKER = "【原生音画】"
 
 
-def image_inputs(job):
+def load_model_profiles():
+    """Read the local, offline provider profiles for request previews."""
+    try:
+        profiles = json.loads(MODEL_PROFILES_PATH.read_text())["profiles"]
+    except (OSError, KeyError, json.JSONDecodeError) as error:
+        raise ValueError(f"invalid model profiles: {error}") from error
+    return {profile["id"]: profile for profile in profiles}
+
+
+MODEL_IDS = tuple(load_model_profiles())
+
+
+def image_inputs(job, profile):
     images = job["reference_images"]
     role = job.get("image_role")
+    if job["mode"] not in profile["modes"]:
+        raise ValueError("unsupported mode")
     if job["mode"] == "text_to_video":
         if images or role:
             raise ValueError("text_to_video cannot include images or image_role")
         return []
-    if job["mode"] != "image_to_video":
-        raise ValueError("unsupported mode")
-    if role == "first_frame" and len(images) == 1:
-        roles = ["first_frame"]
-    elif role == "first_last_frame" and len(images) == 2:
-        roles = ["first_frame", "last_frame"]
-    elif role == "reference_image" and 1 <= len(images) <= 9:
-        roles = ["reference_image"] * len(images)
-    else:
+    image_role = profile["image_roles"].get(role)
+    if not image_role or not image_role["min"] <= len(images) <= image_role["max"]:
         raise ValueError("image_to_video requires an explicit image_role and matching image count")
+    roles = image_role["content_roles"]
+    if len(roles) == 1:
+        roles = roles * len(images)
+    if len(roles) != len(images):
+        raise ValueError("image role count does not match reference images")
     for image in images:
         parsed = urlsplit(image)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
@@ -38,59 +52,95 @@ def image_inputs(job):
     return list(zip(images, roles))
 
 
-def adapt(job, model):
-    """Return a request preview. No credentials are read and no request is sent."""
-    if model not in DEFAULT_MODELS:
+def _check_capability(profile, capability, required):
+    if not required:
+        return []
+    value = profile[capability]
+    label = "multi-shot" if capability == "multi_shot" else capability.replace("_", " ")
+    if value is False:
+        raise ValueError(f"{profile['id']} does not support {label}")
+    if value is None:
+        return [f"WARNING: {profile['id']} {label} capability is unknown; this is an offline preview, not provider confirmation."]
+    return []
+
+
+def _adapt(job, model, native_audio=False):
+    profiles = load_model_profiles()
+    if model not in profiles:
         raise ValueError("unknown model")
+    profile = profiles[model]
     duration = job["duration_seconds"]
-    if type(duration) not in (int, float) or not MIN_JOB_SECONDS <= duration <= MAX_JOB_SECONDS or int(duration) != duration:
-        raise ValueError("these model profiles require an integer duration from 4 to 15 seconds")
+    limits = profile["duration_seconds"]
+    if (type(duration) not in (int, float) or not limits["min"] <= duration <= limits["max"]
+            or (limits.get("integer") and int(duration) != duration)):
+        qualifier = "integer " if limits.get("integer") else ""
+        raise ValueError(f"{model} requires a {qualifier}duration from {limits['min']} to {limits['max']} seconds")
     ratio = job["aspect_ratio"]
-    if ratio not in ("16:9", "9:16", "1:1", "4:3"):
+    if ratio not in profile["aspect_ratios"]:
         raise ValueError("unsupported Pooo aspect ratio")
     prompt = job["prompt"]
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be non-empty")
-    images = image_inputs(job)
+    max_characters = profile.get("prompt", {}).get("max_characters")
+    if max_characters and len(prompt) > max_characters:
+        raise ValueError(f"{model} prompt exceeds {max_characters} characters")
+    images = image_inputs(job, profile)
     content = [{"type": "text", "text": prompt}]
     content.extend({"type": "image_url", "image_url": {"url": url}, "role": role}
                    for url, role in images)
-    warnings = []
-    if len(job.get("shot_ids", [])) > 1:
-        warnings.append("多镜头切点由提示词表达，实际切换时机需要验收。")
-    if model == "minimax-h3":
-        if len(prompt) > 7000:
-            raise ValueError("MiniMax-H3 prompt exceeds 7000 characters")
-        body = {"model": "MiniMax-H3", "content": content, "resolution": "768P",
-                "duration": int(duration), "ratio": ratio}
-        if images and images[0][1] == "first_frame":
-            body["ratio"] = "adaptive"
-            warnings.append("首尾帧模式由首帧决定画幅，请检查图片比例。")
-        return {"job_id": job["id"], "provider": model, "method": "POST",
-                "url": "https://api.minimax.io/v2/video_generation",
-                "content_type": "application/json", "auth_env": "MINIMAX_API_KEY",
-                "body": body, "query_url_template": "https://api.minimax.io/v2/query/video_generation/{task_id}",
-                "warnings": warnings}
-    body = {"model": SEEDANCE_MODEL, "content": content, "resolution": "720p",
-            "duration": int(duration), "ratio": ratio}
-    return {"job_id": job["id"], "provider": model, "method": "POST",
-            "url": "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks",
-            "content_type": "application/json", "auth_env": "ARK_API_KEY",
-            "body": body, "query_url_template": "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/{task_id}",
-            "warnings": warnings}
+    warnings = _check_capability(profile, "native_audio", native_audio)
+    warnings.extend(_check_capability(profile, "multi_shot", len(job.get("shot_ids", [])) > 1))
+    protocol = profile["protocol"]
+    fields = protocol["fields"]
+    body = dict(protocol["body"])
+    body[fields["content"]] = content
+    body[fields["duration"]] = int(duration) if limits.get("integer") else duration
+    body[fields["ratio"]] = ratio
+    if images and images[0][1] == "first_frame" and protocol.get("ratio_when_first_frame"):
+        body[fields["ratio"]] = protocol["ratio_when_first_frame"]
+        warnings.append("首尾帧模式由首帧决定画幅，请检查图片比例。")
+    if native_audio and profile["native_audio"] is True:
+        parameter = protocol.get("native_audio_parameter")
+        if parameter:
+            body[parameter["name"]] = parameter["value"]
+        else:
+            warnings.append(f"WARNING: {model} native audio parameter is unknown; no audio field was guessed.")
+    elif native_audio:
+        warnings.append(f"WARNING: {model} native audio parameter is unknown; no audio field was guessed.")
+    return {"job_id": job["id"], "provider": model, "method": protocol["method"],
+            "url": protocol["url"], "content_type": protocol["content_type"],
+            "auth_env": protocol["auth_env"], "body": body,
+            "query_url_template": protocol["query_url_template"], "warnings": warnings}
+
+
+def adapt_native(job, model):
+    """Return a native-audio request preview without sending a provider request."""
+    return _adapt(job, model, native_audio=True)
+
+
+def adapt(job, model):
+    """Return a request preview. The native-audio marker selects adapt_native()."""
+    return _adapt(job, model, native_audio=NATIVE_AUDIO_MARKER in job.get("prompt", ""))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--job", help="Preview only this job ID")
-    parser.add_argument("--model", choices=DEFAULT_MODELS, action="append",
+    parser.add_argument("--model", choices=MODEL_IDS, action="append",
                         help="Provider to preview; defaults to both")
     args = parser.parse_args()
     try:
         bundle = json.loads(args.bundle.read_text())
         validate_bundle(bundle)
         jobs = bundle["generation"]["jobs"]
+        lines = Counter(line["text"] for scene in bundle["story"]["scenes"]
+                        for beat in scene["beats"] for line in beat["dialogue"])
+        if lines:
+            scripts = [job["prompt"].partition(NATIVE_AUDIO_MARKER)[2] for job in jobs]
+            if not all(scripts) or any(sum(s.count(f"：「{line}」") for s in scripts) != count
+                                       for line, count in lines.items()):
+                raise ValueError("missing native audio or dialogue mismatch; run deliver.py generation")
         if args.job:
             jobs = [job for job in jobs if job["id"] == args.job]
             if not jobs:

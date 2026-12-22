@@ -1,0 +1,73 @@
+{
+  "profiles": [
+    {
+      "id": "minimax-h3",
+      "native_audio": true,
+      "multi_shot": null,
+      "capability_notes": {
+        "native_audio": "Confirmed by the documented generate_audio request parameter.",
+        "multi_shot": "unknown: the official endpoint documents no Pooo multi-shot grouping field."
+      },
+      "duration_seconds": {"min": 4, "max": 15, "integer": true},
+      "aspect_ratios": ["16:9", "9:16", "1:1", "4:3"],
+      "modes": ["text_to_video", "image_to_video"],
+      "image_roles": {
+        "first_frame": {"min": 1, "max": 1, "content_roles": ["first_frame"]},
+        "first_last_frame": {"min": 2, "max": 2, "content_roles": ["first_frame", "last_frame"]},
+        "reference_image": {"min": 1, "max": 9, "content_roles": ["reference_image"]}
+      },
+      "prompt": {"max_characters": 7000},
+      "protocol": {
+        "method": "POST",
+        "url": "https://api.minimax.io/v2/video_generation",
+        "content_type": "application/json",
+        "auth_env": "MINIMAX_API_KEY",
+        "query_url_template": "https://api.minimax.io/v2/query/video_generation/{task_id}",
+        "body": {"model": "MiniMax-H3", "resolution": "768P"},
+        "fields": {"content": "content", "duration": "duration", "ratio": "ratio"},
+        "ratio_when_first_frame": "adaptive",
+        "native_audio_parameter": {"name": "generate_audio", "value": true}
+      },
+      "official_sources": [
+        {
+          "url": "https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md",
+          "description": "MiniMax-H3 accepts content, duration and ratio; generate_audio=true is documented as audio output."
+        }
+      ]
+    },
+    {
+      "id": "seedance",
+      "native_audio": true,
+      "multi_shot": null,
+      "capability_notes": {
+        "native_audio": "Confirmed by the documented generate_audio request parameter.",
+        "multi_shot": "unknown: the official endpoint documents no Pooo multi-shot grouping field."
+      },
+      "duration_seconds": {"min": 4, "max": 15, "integer": true},
+      "aspect_ratios": ["16:9", "9:16", "1:1", "4:3"],
+      "modes": ["text_to_video", "image_to_video"],
+      "image_roles": {
+        "first_frame": {"min": 1, "max": 1, "content_roles": ["first_frame"]},
+        "first_last_frame": {"min": 2, "max": 2, "content_roles": ["first_frame", "last_frame"]},
+        "reference_image": {"min": 1, "max": 9, "content_roles": ["reference_image"]}
+      },
+      "prompt": {},
+      "protocol": {
+        "method": "POST",
+        "url": "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks",
+        "content_type": "application/json",
+        "auth_env": "ARK_API_KEY",
+        "query_url_template": "https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/{task_id}",
+        "body": {"model": "doubao-seedance-2-0-260128", "resolution": "720p"},
+        "fields": {"content": "content", "duration": "duration", "ratio": "ratio"},
+        "native_audio_parameter": {"name": "generate_audio", "value": true}
+      },
+      "official_sources": [
+        {
+          "url": "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
+          "description": "Seedance-2.0 request uses content, resolution, ratio and duration; generate_audio=true produces synchronized audio."
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import adapters, review_direction as director, review_story, review_storyboard, validate
 from tools.prepare_storyboard import working_story
+from tools.native_audio import compile_prompts
 
 STAGES = ('story', 'storyboard', 'direction', 'generation')
 SECTIONS = ('project',) + STAGES
@@ -130,10 +131,25 @@ def check(data, locked, args, plan, repair=False):
             for sid, moment in ((job['shot_ids'][0], 'start'), (job['shot_ids'][-1], 'end')):
                 require(frames[sid].get(moment), f'{sid} {moment} missing image_uri')
             require(job.get('image_role') == 'first_last_frame', f"{job['id']} requires FLF")
+    native = 'native-plan' in data or any(b['dialogue'] for s in story['scenes'] for b in s['beats'])
+    if native:
+        compiled, track = compile_prompts(bundle, log, data.get('native-plan'))
+        derived('generation', compiled)
+        derived('native-track', track)
+        bundle['generation'] = gen = compiled
+        validate.validate_bundle(bundle, require_image_roles=True)
     derived('output', bundle)
-    if args.preview or args.model or 'preview' in data:
-        requests = [adapters.adapt(job, model) for job in gen['jobs']
-                    for model in args.model or adapters.DEFAULT_MODELS]
+    if native or args.preview or args.model or 'preview' in data:
+        models = list(dict.fromkeys(args.model or adapters.DEFAULT_MODELS))
+        require(models, 'no model selected for offline preview')
+        requests = [adapters.adapt(job, model) for job in gen['jobs'] for model in models]
+        if native:
+            prompts = {job['id']: job['prompt'] for job in gen['jobs']}
+            profiles = adapters.load_model_profiles()
+            for request in requests:
+                content = profiles[request["provider"]]["protocol"]["fields"]["content"]
+                texts = [part['text'] for part in request['body'][content] if part['type'] == 'text']
+                require(texts == [prompts[request['job_id']]], 'adapter changed native prompt')
         derived('preview', dict(requests=requests, errors=[]))
 
 
@@ -153,7 +169,7 @@ def deliver(args):
             if 'direction' in names:
                 names.append('handoff')
             if 'generation' in names:
-                names.extend(('profile', 'output', 'preview'))
+                names.extend(('profile', 'output', 'preview', 'native-plan', 'native-track'))
             require(args.draft.is_dir(), 'missing draft directory')
             require(args.stage == 'story' or args.locked, 'missing --locked upstream directory')
             if args.locked:
@@ -213,7 +229,7 @@ def main():
     parser.add_argument('--lock-beat', action='append', default=[])
     parser.add_argument('--flf', action='store_true')
     parser.add_argument('--preview', action='store_true')
-    parser.add_argument('--model', choices=adapters.DEFAULT_MODELS, action='append')
+    parser.add_argument('--model', choices=adapters.MODEL_IDS, action='append')
     args = parser.parse_args()
     try:
         report = deliver(args)

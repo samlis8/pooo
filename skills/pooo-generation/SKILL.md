@@ -1,27 +1,25 @@
 ---
 name: pooo-generation
-description: Plan video generation jobs, first/last frame (FLF) inputs, prompts and offline request previews from directed shots. Record actual attempts when supplied.
+description: Plan model-aware native audiovisual video jobs, synchronized dialogue and sound, reference assets, FLF and offline request previews from directed shots. Record actual attempts only when supplied.
 ---
 
 # Generation
 
-Follow [the shared workflow](../workflow.md). Use the selected project, story, storyboard, direction and profile. Read the matching timeline and handoff when present. Check prerequisites before planning. With unresolved upstream blocks, return affected IDs and provisional work only. Do not overwrite confirmed cuts, invent endpoints or submit requests. Standalone inputs may lack Pooo sidecars.
+Follow [the shared workflow](../workflow.md). Use the approved project, timed story, storyboard, direction, timeline and any handoff. Stop affected work on unresolved blocks. Keep confirmed edits and originals. Never submit or incur costs without authorization.
 
-## Plan jobs
+## Select and segment
 
-1. Check the chosen profile and documented mode, ratio, shot capability and duration limits. For local previews [adapters.py](../../tools/adapters.py) additionally requires integer **job** durations of 4–15 seconds and HTTP(S) image URLs. Apply the tighter limits. Preview support does not establish provider capabilities. Label any assumed profile `illustrative`. Request missing limits for a provider-ready plan.
-2. Cover each shot once in order. A single-shot job covers one shot. Only a confirmed or explicitly illustrative multi-shot profile may group consecutive shots. Sum their durations. If infeasible, identify the failed boundary and request a specific upstream change. Only revise when explicitly authorized. Never round jobs, repeat IDs, pad the edit or change locked cuts. See [creative splitting](../pooo-storyboard/SKILL.md#creative).
+Read [model capabilities](../../tools/model_profiles.json) for the selected IDs. Require native synchronized audio. Never substitute later dubbing, a separate speech service or silent video. Explicitly incompatible targets are blocked. Unknown capability permits only a clearly labelled provisional offline preview. Do not add a silent workflow.
 
-## Bind inputs
+Intersect the selected capabilities with the approved production profile. Respect duration, ratio, modes, image roles, shot limits and supported protocol. Separate incompatible targets into their own draft directories. Only group consecutive shots under a confirmed or explicitly illustrative multi-shot profile. Prefer action, speaker and scene boundaries. Never cut a spoken line across independent jobs. Cover shots exactly once, in order, with exact sums. Never pad or round. If infeasible, name the boundary and owner and stop that path.
 
-- Text-to-video uses empty `reference_images` and no `image_role`. For image-to-video use registered images with explicit role: `reference_image` (1–9), `first_frame` (one start), or `first_last_frame` (FLF, ordered first shot start and last shot end). Bind supplied endpoints to the matching keyframe `image_uri` by moment.
-- For seamless FLF joins reuse the outgoing image as the next start. Check pose, direction, framing and light against direction. For deliberate cuts match action and explain any reframing. An internal cut has no separate image slot in an FLF pair. Split if intermediate images must be bound.
-- If a required endpoint is missing or its role cannot be determined from the brief, identify the job, moment and needed asset or clarification. Keep the timed plan and draft prompts, withhold the incomplete generation section and bundle. Descriptions cannot replace images.
+## Bind assets
 
-## Deliver
+Map recurring cast, locations and props by ID. Keep identity, wardrobe, voice, hand, direction, framing and light stable. Distinguish required references, optional suggestions and assets actually bound. For text-to-video use empty reference_images and omit image_role. For image-to-video bind registered images as reference_image (1–9), first_frame (start), or first_last_frame (ordered outer endpoints), subject to tighter model limits. For seamless FLF reuse matching boundary images. For deliberate cuts match gesture and explain reframing. Split if an internal image must be bound. Missing mandatory material blocks the affected package. Identify the asset and moment and keep feasible draft work.
 
-1. Write each prompt as a self-contained visible progression from start through action to end. Repeat relevant identity, wardrobe, props, scene, light and camera anchors. Use positive constraints (e.g. “固定机位，画面仅有梅”). Neither adapter emits a negative prompt field. For grouped shots specify job-relative cut times. Leave exact edits, graphics and mixing to the editorial handoff.
-2. Return `$defs.generation` with stable IDs and empty initial `attempts`. Record actual failures with sequential numbers and errors, revise only affected jobs for retry, and end with the actual output URI on success.
-3. Check the job sequence against the edit, including continuity at joins, endpoint roles, coverage, total seconds and post-only instructions. For complete bundles run `python3 tools/validate.py PATH/TO/output.json --require-image-roles` and, for requested previews, `python3 tools/adapters.py PATH/TO/output.json` (optionally `--model minimax-h3` or `--model seedance`). Check exit status, errors, warnings and coverage for every requested job/model. Report partial failures. Provider submission, polling, media inspection and editing are separate. Obtain authorization before incurring costs. Never report previews as generated media.
+## Compile and deliver
 
-Finish file delivery through [the offline gate](../workflow.md#file-delivery) with `python3 tools/deliver.py generation DRAFT NEW_DIR` and applicable flags. Only a ready receipt permits handoff.
+1. Write generation.json with stable IDs, self-contained visual prompts and empty initial attempts. Use positive descriptions. Give each cut in job-relative seconds. Leave the spoken text to the compiler. Keep only final trimming, graphics and optional captions in editorial. Include ambience, synchronized effects and music decisions from direction in model generation.
+2. Write [native-plan.json](native.md) in the draft. Read the script and timeline before mapping each speaker's visibility. If a required time, voice or position is unavailable, resolve it from approved evidence or identify the missing decision. Do not invent timecodes or words.
+3. Run `python3 tools/deliver.py generation DRAFT NEW_DIR --locked INPUT_DIR --preview` once with applicable flags, repeating `--model ID` for selected models. Add `--flf` for required FLF. Check the ready receipt and every model warning. Use the compiled generation.json, output.json, native-track.json and preview.json. Preserve actual attempts and errors. Never rewrite a submitted job as a fresh one.
+4. Review the **actual model text** against the edit, particularly speaker changes, offscreen bridges, sound and asset joins. Show the complete audiovisual prompts, provider settings, warnings and material gaps. An offline check cannot verify lip sync, vocal identity, timing or rendered media.
