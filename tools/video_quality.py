@@ -35,7 +35,7 @@ def scan(path, offset, duration):
     for kind in ("black", "silence"):
         start = None
         for line in result.stderr.splitlines():
-            if f"[Parsed_{kind}detect" not in line:
+            if not line.startswith((f"[{kind}detect @", f"[Parsed_{kind}detect_")):
                 continue
             for edge, value in re.findall(rf"{kind}_(start|end):\s*([0-9.]+)", line):
                 if edge == "start":

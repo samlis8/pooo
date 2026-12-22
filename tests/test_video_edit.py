@@ -284,3 +284,23 @@ class Editing(unittest.TestCase):
                         video.sha(video.folder(self.root, job, 1) / "clip.mp4"), video.sha(clip)
                     )
         self.assertEqual(edit.render(edit.from_generation(self.root, {}), self.out)["seconds"], 18)
+
+
+class DetectorLogs(unittest.TestCase):
+    def test_detects_both_ffmpeg_log_prefixes(self):
+        from unittest.mock import patch
+
+        from tools.video_quality import scan
+
+        for black, silence in [("blackdetect", "silencedetect"),
+                               ("Parsed_blackdetect_2", "Parsed_silencedetect_2")]:
+            with self.subTest(prefix=black), patch("tools.video_quality.subprocess.run") as run:
+                run.return_value.returncode = 0
+                run.return_value.stderr = (
+                    "    comment: black_start:0 black_end:5\n"
+                    f"[{black} @ 0xabc] black_start:0.2 black_end:0.9 black_duration:0.7\n"
+                    f"[{silence} @ 0xabc] silence_start: 1\n"
+                    f"[{silence} @ 0xabc] silence_end: 2 | silence_duration: 1\n"
+                )
+                self.assertEqual(scan(Path("test.mp4"), 0, 5),
+                                 [("black", .2, .9), ("silence", 1, 2)])
