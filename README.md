@@ -108,6 +108,10 @@ python3 install.py
 用 pooo-story 提取附件视频的剧情，按原片顺序整理。听不清的台词标出来。
 ```
 
+只提取剧情时，助手会记录原片的样子，不会让你选画风。之后说「继续做分镜」，默认会重新设计镜头。如果还没定画风，助手会先推荐一种，等你选择。你可以直接说「沿用原片画风」或指定新画风，已经确认过的不用再选。
+
+如果想保留原来的镜头和剪辑节奏，可以说「按原视频逐镜还原分镜」。助手会对照原视频，保留原片画风。
+
 **从已有剧本做分镜**
 
 ```text
@@ -339,7 +343,7 @@ python3 tools/deliver.py story draft-story pending --style recommend
 python3 tools/deliver.py story pending ready-story --style confirm
 ```
 
-用户已明确指定画风时，直接运行 `python3 tools/deliver.py story draft-story ready-story --style specified`。后续使用确认过的目录。
+用户已明确指定画风时，直接运行 `python3 tools/deliver.py story draft-story ready-story --style specified`。创作型分镜需要上游目录中的 `visual-style.json` 与项目画风一致且已确认。提取稿或外部剧本缺少确认记录时，保留原稿，按上述步骤另存一份已确认的剧情。
 
 ```bash
 python3 tools/deliver.py storyboard draft-board ready-board --locked ready-story

@@ -9,7 +9,7 @@ Use [external inputs and reference locks](external-input.md), [files and editori
 
 ## Visual continuity
 
-Use the selected story directory intact. For new productions follow [story style confirmation](pooo-story/SKILL.md#confirm-the-visual-style). A pending_style receipt ends the run before boarding, even on exit 0. The gate carries visual-style.json beside production files. Keep the confirmed project.visual_style through framing, direction, asset preparation and generation. Write scene details without a second global treatment. Review free text and references for conflicting aesthetics. Resolve a style change at story in a new version. Existing deliveries and standalone external inputs without this file retain their original interface and user locks.
+Use the selected story directory intact. For new productions follow [story style confirmation](pooo-story/SKILL.md#confirm-the-visual-style). A pending_style receipt ends the run before boarding, even on exit 0. The gate carries visual-style.json beside production files. Keep the confirmed project.visual_style through framing, direction, asset preparation and generation. Write scene details without a second global treatment. Review free text and references for conflicting aesthetics. Resolve a style change at story in a new version. Before [creative storyboarding](pooo-storyboard/SKILL.md#creative), require a confirmed visual-style.json even for older stories, video extractions and external scripts. Faithful source-shot reconstruction preserves the original look without a new choice. Standalone downstream work on existing boards keeps its original interface and locks.
 
 ## Reference planning
 

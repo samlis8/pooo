@@ -27,7 +27,7 @@ For invention and authorized rewrites use [creative review](references/editorial
 
 ## Confirm the visual style
 
-For a production, settle the look with the story before starting a board. Use the same choice for every input route. Keep the decision separate from plot approval and spending. Preserve pure text extraction, analysis and requested output formats without forcing a production step.
+For a production, settle the look with the story before starting a board. Use the same choice for every input route. Keep the decision separate from plot approval and spending. For story extraction or analysis alone, preserve the observed look without asking for a creative choice. Deliver a pure extraction without `--style`. If the user later requests storyboards, follow the [mode and style checks](../pooo-storyboard/SKILL.md#choose-a-mode).
 
 - If the user specifies a look or selects a previously confirmed one, preserve it in project.visual_style verbatim. Use `--style specified` without asking again. Respect explicit reference locks. Ask only about real conflicts. A genre, a release platform or an old AI default alone does not establish consent.
 - Otherwise recommend one coherent visual treatment in project.visual_style. Ground it in the story, intended audience and available references. Describe how it would look in a concrete scene and why it fits. Keep shot-specific lighting and poses out of the global choice. Use `--style recommend`, show the exact proposed text and stop for acceptance or changes. A request to stop for review always takes priority.

@@ -82,9 +82,9 @@ def check(data, locked, args, plan, repair=False):
     if args.stage == 'story':
         return
 
-    if visual.KEY in data:
-        visual.confirmed(data[visual.KEY], project)
     board = data['storyboard']
+    if visual.KEY in data or (args.stage == 'storyboard' and board.get('mode', 'creative') == 'creative'):
+        visual.confirmed(data.get(visual.KEY), project)
     validate.validate_shape(board, schema['$defs']['storyboard'], schema)
     if board.get('mode', 'creative') == 'creative' and 'storyboard' not in locked:
         require(plan is not None, 'creative storyboard requires scratch/plan.json')

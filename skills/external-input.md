@@ -13,7 +13,7 @@ Read this when the user supplies data from outside Pooo, or when the input does 
 ## Required context by stage
 
 - `pooo-story` — A brief, readable video or novel, or existing story material. For an external script, preserve its events unless revision is requested. Use novel source references only for actual novel material.
-- `pooo-storyboard` — Story scenes and beats plus project characters, locations and props. Map external scene and beat references before planning shots. Use original-video timing only for an explicit `extract` request with accessible video.
+- `pooo-storyboard` — Story scenes and beats plus project characters, locations and props. Map external scene and beat references before planning shots. Follow the [storyboard mode and style checks](pooo-storyboard/SKILL.md#choose-a-mode). Use original-video timing only for an explicit reconstruction request with accessible video.
 - `pooo-direction` — Storyboard shots, story and project context. Align shot IDs, scene membership and props. Keep the supplied shot order unless changes are requested.
 - `pooo-generation` — Directed shots, storyboard, story, project context and a generation profile. Check shot coverage, durations, aspect ratio and reference images against the chosen profile. Follow [job planning](pooo-generation/SKILL.md#plan-jobs) for missing limits.
 

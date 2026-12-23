@@ -108,6 +108,10 @@ Use pooo-story to write a suspense short drama. On the last bus, a girl sees tom
 Use pooo-story to extract the story from the attached video in its original order. Mark any dialogue that is unclear.
 ```
 
+Story extraction records the original look without asking you to choose a style. Saying “continue with storyboards” starts a new shot design. If the style is undecided, the assistant recommends one and waits for your choice. You can say “keep the original look” or specify a new style. A confirmed choice carries forward.
+
+To keep the original shots and cuts, ask the assistant to “reconstruct the storyboard shot by shot from the original video.” It uses the source footage and preserves its look.
+
 **Storyboard an existing script**
 
 ```text
@@ -338,7 +342,9 @@ python3 tools/asset_plan.py ready-direction
 python3 tools/deliver.py generation draft-generation ready-generation --locked ready-direction --assets preview --preview
 ```
 
-With an explicit user style, use `--style specified` on the story command. `asset_plan.py` stays offline and plans continuity assets. These commands require a version containing `tools/asset_plan.py`. Verify scene-level cast against actual appearances.
+With an explicit user style, use `--style specified` on the story command. Creative storyboards require a confirmed `visual-style.json` matching the project. For an extraction or external script without a confirmed style, preserve the original and use the story commands above to save a confirmed copy.
+
+`asset_plan.py` stays offline and plans continuity assets. These commands require a version containing `tools/asset_plan.py`. Verify scene-level cast against actual appearances.
 
 Use `--assets preview` for offline previews and estimates only. For shooting, use a fresh output directory and replace the value of `--assets` with the confirmed strategy of `existing`, `generated`, `mixed` or `text-only`. The separate `--preview` flag requests adapter previews. A prompt-only asset plan can end before generation.
 

@@ -51,6 +51,50 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(read(self.raw / 'story.json'), novel['story'])
         self.assertEqual(read(self.out / 'story.json')['scenes'][0]['beats'][0]['novel_ref']['chapter'], '2')
 
+    def prepare(self, folder):
+        return subprocess.run([sys.executable, '-B', ROOT / 'tools/prepare_storyboard.py',
+                               folder / 'story.json'], capture_output=True, text=True)
+
+    def test_extracted_story_needs_style_for_creative_but_not_source_board(self):
+        for key in ('project', 'story'):
+            put(self.raw, key, read(CASES / '09' / (key + '.json')))
+        story = read(self.raw / 'story.json')
+        story['scenes'][0]['beats'][0]['source'] = dict(start_seconds=0, end_seconds=5, evidence='原片')
+        put(self.raw, 'story', story)
+        self.assertEqual(self.gate('story', '--extract-duration', '5')['status'], 'ready')
+        extracted = self.out
+        self.assertFalse((extracted / 'visual-style.json').exists())
+        result = self.prepare(extracted)
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(result.stdout)
+        self.assertIn('confirm visual style', result.stderr)
+
+        self.raw = self.root / 'board'
+        self.raw.mkdir()
+        board = read(CASES / '09/storyboard.json')
+        board.pop('mode')
+        put(self.raw, 'storyboard', board)
+        self.out = self.root / 'creative'
+        result = self.gate('storyboard', '--locked', extracted, blocked=True)
+        self.assertIn('confirm visual style', result['checks'][-1])
+
+        board.update(mode='extract', source_video=dict(uri='original.mp4', fps_num=30,
+                                                       fps_den=1, total_frames=150))
+        board['shots'][0]['source_range'] = dict(start_frame=0, end_frame=150,
+                                                transition_in='start', verification='confirmed')
+        put(self.raw, 'storyboard', board)
+        self.out = self.root / 'reconstruction'
+        self.assertEqual(self.gate('storyboard', '--locked', extracted)['status'], 'ready')
+        self.assertEqual(read(self.out / 'project.json'), read(extracted / 'project.json'))
+        self.assertFalse((self.out / 'visual-style.json').exists())
+
+        self.raw = extracted
+        self.out = self.root / 'keep-original'
+        self.gate('story', '--style', 'specified', '--extract-duration', '5')
+        self.assertEqual(self.prepare(self.out).returncode, 0)
+        self.assertEqual(read(self.out / 'story.json'), story)
+        self.assertFalse((extracted / 'visual-style.json').exists())
+
     def test_rebuild_board_sidecars(self):
         src = CASES / '09'
         self.inputs = self.root / 'inputs'
@@ -62,6 +106,11 @@ class DeliveryTests(unittest.TestCase):
         put(self.raw, 'scratch/plan', dict(shots={'s': dict(cut='亮稳', states={}, moves=[
             [2, '手指持续压着开关。'], [5, '指示灯由暗逐渐变绿。']])},
             lines={'b': [2.5]}, sync={'b': [['s', 1, 'during', '仍在变色']]}, custody=[]))
+        result = self.gate('storyboard', '--locked', self.inputs, '--keep-total', blocked=True)
+        self.assertIn('confirm visual style', result['checks'][-1])
+        self.out = self.root / 'with-style'
+        put(self.inputs, 'visual-style', dict(status='confirmed', source='specified',
+                                             text=read(src / 'project.json')['visual_style']))
         result = self.gate('storyboard', '--locked', self.inputs, '--keep-total')
         self.assertEqual(result['changed'], ['editorial-timeline', 'story-timed'])
 
@@ -187,6 +236,7 @@ class DeliveryTests(unittest.TestCase):
         result = self.gate('story','--style','recommend')
         self.assertEqual(result['status'],'pending_style')
         pending = self.out
+        self.assertEqual(self.prepare(pending).returncode, 1)
         self.out = self.root/'blocked'
         result = self.gate('storyboard','--locked',pending,blocked=True)
         self.assertIn('upstream delivery blocked',result['checks'])
@@ -196,6 +246,11 @@ class DeliveryTests(unittest.TestCase):
         for key in ('project.json','story.json'):
             self.assertEqual(read(self.out/key),read(pending/key))
         self.assertEqual(read(self.out/'visual-style.json')['status'],'confirmed')
+        self.assertEqual(self.prepare(self.out).returncode, 0)
+        altered = read(self.out/'story.json')
+        altered['title'] = 'changed'
+        put(self.out, 'story', altered)
+        self.assertEqual(self.prepare(self.out).returncode, 1)
         project = read(pending/'project.json')
         project['visual_style'] = 'changed'
         put(pending,'project',project)

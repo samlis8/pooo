@@ -23,6 +23,9 @@ def decision(folder, project, mode):
 
 
 def confirmed(record, project):
+    if record is None:
+        raise ValueError('confirm visual style before creative storyboarding: choose the original look '
+                         'or another style and deliver story with --style specified or --style confirm')
     if (record['status'] != 'confirmed' or record['source'] not in ('specified','recommended')
             or not record['text'].strip() or record['text'] != project['visual_style']):
         raise ValueError('pending or inconsistent visual style')
