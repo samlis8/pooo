@@ -1,3 +1,5 @@
+import hashlib
+import shutil
 import json
 import subprocess
 import sys
@@ -141,6 +143,32 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(result['changed'], ['asset-plan', 'output', 'preview'])
         self.assertEqual(read(self.out / 'output.json'), bundle)
         self.assertEqual(len(read(self.out / 'preview.json')['requests']), 2*len(bundle['generation']['jobs']))
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg required')
+    def test_local_delivery_checks_dimensions_and_stages_only_bound_png(self):
+        for edge in [256, 320]:
+            image = subprocess.check_output(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                f'color=blue:s={edge}x{edge}', '-frames:v', '1', '-threads', '1',
+                '-f', 'image2pipe', '-c:v', 'png', '-'])
+            digest = hashlib.sha256(image).hexdigest()
+            bundle = json.loads((ROOT / 'examples/lantern-flf.json').read_text().replace(
+                'https://example.com/A.png', 'pooo-png:' + digest))
+            self.root = self.raw.parent / str(edge)
+            self.root.mkdir()
+            self.out = self.root / 'published'
+            self.lock(bundle)
+            (self.inputs / 'references').mkdir()
+            name = digest + '.png'
+            (self.inputs / 'references' / name).write_bytes(image)
+            (self.inputs / 'references' / 'unselected.png').write_bytes(image)
+            put(self.raw, 'generation', bundle['generation'])
+            result = self.gate('generation', '--locked', self.inputs, '--preview', '--model', 'seedance',
+                               '--assets', 'existing', blocked=edge < 300)
+            if edge < 300:
+                self.assertIn("300", result['checks'][-1])
+            else:
+                self.assertEqual(list((self.out / 'references').iterdir()), [self.out / 'references' / name])
+                self.assertEqual((self.out / 'references' / name).read_bytes(), image)
 
     def test_asset_choice_required_even_for_external_inputs(self):
         bundle = read(ROOT / 'examples/lantern-flf.json')

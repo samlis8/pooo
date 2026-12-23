@@ -4,9 +4,26 @@ Use the generation directory with its original delivery-check.json, output.json 
 
 For new submissions check the approved asset-plan.json against the selected jobs. A legacy or preview-only package can still be inspected and estimated. Before shooting, [confirm the strategy](../pooo-assets/SKILL.md#plan-and-confirm), redeliver generation into a fresh directory and obtain a new quote and approval. Resume previously submitted jobs from their original directory without replanning.
 
+## Direct transfer
+
+For Seedance use the [reviewed local selection](../pooo-assets/manifest.md). Previews and quotes contain digest IDs, never inline bytes. Show the matching files in binding order. Keep `references/` beside the generation JSON. The [Ark API](https://console.volcengine.com/ark/region%3Acn-beijing/docs/create-video-generation-task-api) allows up to nine ordinary references, 300–6000 px per dimension, aspect ratio 0.4–2.5, under 30 MB per image and at most 64 MB per request. Fix invalid dimensions before proceeding. Reduce large images with fresh review or propose hosting if only the inline request is too large.
+
+## Temporary hosting
+
+For HTTPS-only models or when direct transfer is unavailable, offer verified user URLs or [PixelVault](https://pixelvault.dev/blog/prototype-first-choose-storage-later/). Anonymous hosting allows 5 MB per file and 20 uploads per IP per hour. Explain that anyone with the link can access the file for up to 30 days. Agree on cleanup after use. **Stop for separate public upload permission** covering the exact reviewed images. Never fall back automatically after a submission error. Reconcile any existing video task first.
+
+Record consent in a separate file, e.g. `{"manifest_sha256":"…","images":["guide_rain"],"allow_public_pixelvault":true}`. Choose a fresh private directory outside the generation package.
+
+```sh
+python3 -B tools/pixelvault.py upload REVIEW_DIR UPLOAD_APPROVAL.json PRIVATE_DIR
+python3 -B tools/prepare_assets.py PRIVATE_DIR/selection.json NEW_SNAPSHOT --direction ORIGINAL_DIR --register REVIEW_DIR
+```
+
+Use the original reviewed direction. Rebind the verified URLs, deliver a fresh generation directory, re-quote and ask for video approval. Check links before submission. Never publish private receipts or deletion tokens. On failure stop and inspect receipts before another upload. Once remote tasks no longer need the links, follow the agreed cleanup with `python3 -B tools/pixelvault.py cleanup PRIVATE_DIR`. A deleted or expired link needs new registration and approval.
+
 ## Quote before spending
 
-1. Follow [shared model setup](../model-setup.md) to choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. Use environment variables or the private user file. Never put credentials in prompts, logs or production files. References must be approved hosted HTTPS images. Disclose that the provider receives prompts and reference URLs. Never upload or host media implicitly.
+1. Follow [shared model setup](../model-setup.md) to choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. Use environment variables or the private user file. Never put credentials in prompts, logs or production files. Disclose the prompts, reference IDs and transport. Seedance accepts local PNGs or verified HTTPS links. Other current adapters require HTTPS. The provider receives the selected images or their links. Never upload or host media implicitly.
 2. Verify current account, region, resolution, audio, ratio, input type and billing terms. Consult the [MiniMax API](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) or [Ark guide](https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=zh). Use a current effective per-output-second estimate with a dated basis for this exact configuration. For token pricing derive it from the applicable usage estimate, rounding up, or use an estimate supplied by the user. Separate batches with different rates. If unavailable, keep the request preview and ask for the missing rate. Do not invent prices or promise a provider-side cap.
 3. Offer one representative trial first. Select jobs by generation job ID, never assume one shot per job. This release blocks unverified multi-shot models. A first frame can determine the output ratio, so check it against the edit. Inspect all warnings, reference URLs, dialogue and asset continuity before proposing submission.
 

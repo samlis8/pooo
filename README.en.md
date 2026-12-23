@@ -172,7 +172,7 @@ Preferences live in `config.json`. Keys live in the plain-text local `.env` besi
 
 1. Reuse suitable images. For any gaps, review prompts and costs before approving image generation.
 2. Inspect candidates for identity, wardrobe, light and action. Selecting a local file does not upload it.
-3. Authorize hosting or provide a durable HTTPS URL for each selected image. Verify each URL, [register the images](skills/pooo-assets/manifest.md), then preview which files each job will send.
+3. [Register the selected images](skills/pooo-assets/manifest.md). Seedance prefers local PNGs sent as Base64 with the video request after you approve the images and cost. For HTTPS-only models, provide existing links or separately approve temporary PixelVault hosting. Anyone with a link can see the image for up to 30 days.
 
 ## From trial to final cut
 
@@ -283,7 +283,7 @@ The available list depends on installed adapters. A custom provider needs an imp
 
 ### Why can I preview but not start a trial?
 
-Actual generation requires a delivery-checked package, native audio-visual plan, and a rate basis for the chosen model. Reference images also require approved durable HTTPS URLs for the provider. Prompts or example JSON alone need a complete package first. See [video execution and recovery](skills/pooo-generation/execution.md) and [image production and approval](skills/pooo-assets/images.md).
+Actual generation requires a delivery-checked package, native audio-visual plan, and a rate basis for the chosen model. Review the images and transfer method before submission. Switching to public hosting requires separate upload consent and a new quote. Prompts or example JSON alone need a complete package first. See [video execution and recovery](skills/pooo-generation/execution.md) and [image production and approval](skills/pooo-assets/images.md).
 
 ## Developer guide
 

@@ -1,3 +1,6 @@
+import base64
+import shutil
+import subprocess
 import hashlib
 import json
 import os
@@ -6,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from tools import reference_transport as transport
 from tools import asset_plan, video_execute as video
 
 
@@ -57,6 +61,65 @@ class Jobs(unittest.TestCase):
 
     def run_job(self, **kwargs):
         return video.run(self.root, self.q, self.approval, self.api, polls=1, **kwargs)
+
+    def local_quote(self):
+        if not shutil.which("ffmpeg"):
+            self.skipTest("FFmpeg required")
+        self.png = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+            "color=blue:s=320x320", "-frames:v", "1", "-threads", "1", "-f", "image2pipe", "-c:v", "png", "-"])
+        self.ref = transport.PREFIX + hashlib.sha256(self.png).hexdigest()
+        transport.stage(self.root, self.ref, self.png)
+        self.bundle = json.loads(json.dumps(self.bundle).replace("https://example.com/A.png", self.ref))
+        publish(self.root, self.bundle, self.track)
+        self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"])
+        self.approval.update(quote_sha256=self.q["sha256"], references=self.q["references"])
+
+    def test_inline_only_at_submission_and_resume_without_png(self):
+        self.local_quote()
+        self.assertEqual(self.q["references"], [self.ref, "https://example.com/B.png"])
+        self.assertNotIn(transport.DATA, json.dumps(self.q))
+        self.run_job()
+        body = self.api.submit.call_args.args[0]["body"]
+        first, last = body["content"][1:]
+        self.assertEqual(first["role"], "first_frame")
+        self.assertEqual(first["image_url"]["url"], transport.DATA + base64.b64encode(self.png).decode())
+        self.assertEqual(last["image_url"]["url"], "https://example.com/B.png")
+        transport.path(self.root, self.ref).unlink()
+        self.run_job(resume=True)
+        self.api.submit.assert_called_once()
+        for file in self.root.rglob("*.json"):
+            self.assertNotIn(transport.DATA, file.read_text())
+
+    def test_local_changed_budget_and_size_fail_before_claim(self):
+        self.local_quote()
+        with patch.object(transport, "MAX_BODY", 256), self.assertRaisesRegex(ValueError, "64 MB"):
+            self.run_job()
+        with patch.dict(self.approval, max_cost="0.01"), self.assertRaisesRegex(ValueError, "approval"):
+            self.run_job()
+        with patch.dict(self.approval, references=[]), self.assertRaisesRegex(ValueError, "approval"):
+            self.run_job()
+        transport.path(self.root, self.ref).write_bytes(self.png + b"x")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.run_job()
+        self.assertFalse(video.folder(self.root, "job_01", 1).exists())
+        self.api.submit.assert_not_called()
+
+    def test_four_reference_images_keep_order_and_roles(self):
+        self.local_quote()
+        job = self.bundle["generation"]["jobs"][0]
+        refs = [self.ref, "https://example.com/B.png", self.ref, self.ref]
+        job.update(image_role="reference_image", reference_images=refs)
+        req = video.adapters.adapt_native(job, "seedance")
+        wire = transport.prepare(self.root, req, encode=True)
+        parts = wire["body"]["content"][1:]
+        self.assertEqual([p["role"] for p in parts], ["reference_image"] * 4)
+        self.assertEqual([p["image_url"]["url"].startswith(transport.DATA) for p in parts],
+                         [True, False, True, True])
+        with self.assertRaisesRegex(ValueError, "Seedance"):
+            video.adapters.adapt_native(job, "minimax-h3")
+        for invalid in [[self.ref]*10, ["pooo-png:../test"], ["data:image/png;base64,YWJj"]]:
+            with self.assertRaises(ValueError):
+                video.adapters.adapt_native(dict(job, reference_images=invalid), "seedance")
 
     def test_route_change_invalidates_approval_even_with_identical_urls(self):
         publish(self.root, self.bundle, self.track, "mixed")

@@ -17,6 +17,8 @@ Intersect the selected capabilities with the approved production profile. Respec
 
 ## Bind assets
 
+Prefer [local PNG registration](../pooo-assets/manifest.md) for Seedance. Keep the registered digest IDs in the draft. Use `--model seedance` for this route. A local reference is sent as Base64 only with approved video submission. Keep existing verified HTTPS links usable. If direct transfer is unavailable, follow [temporary hosting](execution.md#temporary-hosting) before switching. Never auto-upload or retry a video.
+
 Map recurring cast, locations and props by ID. Keep identity, wardrobe, voice, hand, direction, framing and light stable. Distinguish required references, optional suggestions and assets actually bound. For text-to-video use empty reference_images and omit image_role. For image-to-video bind registered images as reference_image (1–9), first_frame (start), or first_last_frame (ordered outer endpoints), subject to tighter model limits. For seamless FLF reuse matching boundary images. For deliberate cuts match gesture and explain reframing. Split if an internal image must be bound. Missing mandatory material blocks the affected package. Identify the asset and moment and keep feasible draft work.
 
 ## Compile and deliver

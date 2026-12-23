@@ -10,9 +10,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if __package__:
+    from . import reference_transport as transport
     from . import validate, visual_style as visual, asset_prompt
     from .asset_review import review
 else:
+    import reference_transport as transport
     import validate, visual_style as visual, asset_prompt
     from asset_review import review
 
@@ -150,6 +152,7 @@ def register(selection, package, folder, dest):
     manifest = read(package/'assets.json')
     require(manifest['upstream'] == hashes, 'upstream changed')
     items = {i['id']: i for i in manifest['items']}
+    selected = {}
     catalog = targets(data)
     require(selection.get('approved'), 'no images approved')
     replacements = selection.get('replace_unverified', {})
@@ -158,9 +161,13 @@ def register(selection, package, folder, dest):
     for key, url in selection['approved'].items():
         item = items[key]
         require(item['status']=='candidate' and item['role'] in ('image','boundary'), 'not an image candidate')
-        require(digest(package/item['file']) == item['sha256'], 'changed candidate')
-        address = urlsplit(url)
-        require(address.scheme in ('http','https') and address.hostname and not address.username, 'invalid image URL')
+        if url == 'local':
+            url = transport.PREFIX + item['sha256']
+            selected[url] = item
+        else:
+            require(digest(package/item['file']) == item['sha256'], 'changed candidate')
+            address = urlsplit(url)
+            require(address.scheme in ('http','https') and address.hostname and not address.username, 'invalid image URL')
         target = catalog[item['target']]
         if item['role']=='boundary':
             if key in replacements:
@@ -187,6 +194,12 @@ def register(selection, package, folder, dest):
         for key, value in data.items():
             write(dest/(key+'.json'), value)
     require(upstream(dest)[0] == data, 'snapshot differs from approved projection')
+    for target in catalog.values():
+        for ref in target.get('reference_images', []) + [target.get('image_uri', '')]:
+            if transport.local(ref):
+                image = (transport.candidate(package, selected[ref]) if ref in selected else
+                         transport.verified(transport.path(folder, ref), ref[len(transport.PREFIX):]))
+                transport.stage(dest, ref, image)
     write(dest/'asset-selection.json', selection)
     return dict(status='registered', images=len(selection['approved']))
 

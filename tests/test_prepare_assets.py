@@ -36,6 +36,14 @@ class AssetTests(unittest.TestCase):
         self.assertIn('A &lt; B', (self.review/'index.html').read_text())
         return dict(manifest_sha256=result['manifest_sha256'], approved={'coat':self.url})
 
+    def test_local_registration_copies_verified_bytes(self):
+        selection = dict(self.candidate(), approved={"coat":"local"})
+        register(selection, self.review, self.src, self.dest)
+        image = self.review/"media/coat.png"
+        ref = "pooo-png:" + digest(image)
+        self.assertIn(ref, read(self.dest/"project.json")["characters"][0]["reference_images"])
+        self.assertEqual((self.dest/"references"/(digest(image)+".png")).read_bytes(), image.read_bytes())
+
     def test_standalone_cannot_bind_to_unrelated_direction(self):
         selection = self.candidate(False)
         with self.assertRaisesRegex(ValueError, 'upstream'):

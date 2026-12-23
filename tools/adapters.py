@@ -6,8 +6,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if __package__:
+    from . import reference_transport as transport
     from .validate import validate_bundle
 else:
+    import reference_transport as transport
     from validate import validate_bundle
 
 MIN_JOB_SECONDS, MAX_JOB_SECONDS = 4, 15
@@ -46,6 +48,10 @@ def image_inputs(job, profile):
     if len(roles) != len(images):
         raise ValueError("image role count does not match reference images")
     for image in images:
+        if transport.local(image):
+            if profile["id"] != "seedance":
+                raise ValueError("local PNG requires Seedance or separately approved HTTPS hosting")
+            continue
         parsed = urlsplit(image)
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             raise ValueError("reference images must be HTTP(S) URLs")
@@ -89,6 +95,8 @@ def _adapt(job, model, native_audio=False):
     content.extend({"type": "image_url", "image_url": {"url": url}, "role": role}
                    for url, role in images)
     warnings = _check_capability(profile, "native_audio", native_audio)
+    if any(transport.local(url) for url, _ in images):
+        warnings.append("Local PNG references will be sent as Base64 only on approved submission.")
     warnings.extend(_check_capability(profile, "multi_shot", len(job.get("shot_ids", [])) > 1))
     protocol = profile["protocol"]
     fields = protocol["fields"]

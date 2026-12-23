@@ -16,6 +16,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import adapters, asset_plan, pooo_config, video_provider
+from tools import reference_transport as transport
 from tools.validate import validate_bundle
 
 
@@ -77,7 +78,7 @@ def money(value):
     return Decimal(value)
 
 
-def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=False):
+def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=False, resume=False):
     bundle, track = production(root)
     use_saved_model = model is None
     if use_saved_model:
@@ -115,10 +116,12 @@ def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=Fa
         require(not job["attempts"], "prior execution history requires reconciliation")
         require(adapters.NATIVE_AUDIO_MARKER in job["prompt"], "native audio plan required")
         req = adapters.adapt_native(job, model)
+        if not resume:
+            transport.prepare(root, req)
         require(not any(w.startswith("WARNING:") for w in req["warnings"]), "unverified capability")
         require(req["body"].get("generate_audio") is True, "native audio required")
         for url in job["reference_images"]:
-            require(url.startswith("https://"), "hosted HTTPS references required")
+            require(transport.local(url) or url.startswith("https://"), "hosted HTTPS references required")
             if url not in refs:
                 refs.append(url)
         cost = unit * req["body"]["duration"]
@@ -212,6 +215,7 @@ def process(root, item, q, api, token, polls, resume, recovered_id):
         require(state["quote"] == q["sha256"], f"{key}: already claimed by another quote")
     else:
         require(not resume, f"{key}: no task to resume")
+        wire = transport.prepare(root, req, encode=True)
         dest.mkdir(parents=True, exist_ok=False)
         state = dict(
             job_id=key,
@@ -223,7 +227,7 @@ def process(root, item, q, api, token, polls, resume, recovered_id):
         )
         record(path, state, status="submitting")
         try:
-            task = api.submit(req, token)
+            task = api.submit(wire, token)
         except video_provider.SubmissionRejected as exc:
             record(path, state, status="failed", rejection=str(exc))
             raise
@@ -268,7 +272,7 @@ def process(root, item, q, api, token, polls, resume, recovered_id):
 def run(root, q, approval, api, polls=120, resume=False, recover=None):
     ids = [item["id"] for item in q["jobs"]]
     expected = quote(root, q["model"], q["rate"], q["currency"], q["basis"], ids, q["take"],
-                     submitting=not resume)
+                     submitting=not resume, resume=resume)
     if q.get("use_saved_model"):
         require(
             resume or pooo_config.preferred("video") == q["model"],

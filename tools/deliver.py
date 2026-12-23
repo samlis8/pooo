@@ -13,6 +13,7 @@ from tools import adapters, asset_plan, review_direction as director, review_sto
 from tools.prepare_storyboard import working_story
 from tools.native_audio import compile_prompts
 from tools import visual_style as visual
+from tools import reference_transport as transport
 
 STAGES = ('story', 'storyboard', 'direction', 'generation')
 SECTIONS = ('project',) + STAGES
@@ -230,10 +231,22 @@ def deliver(args):
             saved = load(temp, names)
             require(saved == data, 'disk readback mismatch')
             check(saved, locked, args, plan)
+            if args.stage == 'generation':
+                refs = {ref for job in saved['generation']['jobs'] for ref in job['reference_images']}
+                for ref in sorted(refs):
+                    if transport.local(ref):
+                        image = transport.verified(transport.path(args.locked, ref), ref[len(transport.PREFIX):])
+                        transport.stage(temp, ref, image)
+                for request in saved.get('preview', {}).get('requests', []):
+                    transport.prepare(temp, request)
             report.update(status='pending_style' if mode == 'recommend' else 'ready', files=sorted(saved), readback=True,
                           sha256={k: digest(temp, k) for k in saved})
         except ERRORS as error:
             report['checks'].append(str(error))
+            if (temp/'references').is_dir():
+                for path in (temp/'references').glob('*.png'):
+                    path.unlink()
+                (temp/'references').rmdir()
             for path in temp.glob('*.json'):
                 path.unlink()
         write(temp / 'delivery-check.json', report)
