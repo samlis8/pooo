@@ -11,6 +11,7 @@ else:
 def render(q):
     title = escape(q['title'])
     jobs = q['jobs']
+    unit, symbol = ('cny', '¥') if 'total_cny' in q else ('usd', 'US$')
     names = {**q['available'], **{j['id']:j['title'] for j in jobs}}
     parts = [f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -24,11 +25,11 @@ small{{color:#855c25}}button{{border:none;border-radius:6px;padding:9px 14px;bac
 pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f2;padding:16px;font:inherit}}
 a{{color:#175b51}}footer{{padding:2em 0}}summary{{cursor:pointer}}nav a{{display:inline-block;margin:4px 16px 4px 0}}
 </style><header><div>POOO　/　ASSETS　 ·　仅预览，未提交<h1>{title}</h1>
-<strong>{len(jobs)} 张　·　预计 US${q['total_usd']}</strong>
+<strong>{len(jobs)} 张　·　预计 {symbol}{q['total_'+unit]}</strong>
 <p>每项一张，按成功出图单价估算。重做、其他服务及税费未计入。实际费用以供应商结算为准。</p>''']
     for profile in q['profiles'].values():
         parts.append(f'<a href="{escape(profile["source"])}">{escape(profile["model"])}</a>　'
-                     f'US${escape(profile["price_usd"])} / 张　')
+                     f'{symbol}{escape(profile["price_"+unit])} / 张　')
     parts.append('</div></header><main><nav>')
     for j in jobs:
         parts.append(f'<a href="#{escape(j["id"])}">{escape(j["title"])}</a>')
@@ -42,13 +43,13 @@ a{{color:#175b51}}footer{{padding:2em 0}}summary{{cursor:pointer}}nav a{{display
         batch = [j for j in jobs if (2 if j['pending'] else int(bool(j['refs'])))==phase]
         if not batch:
             continue
-        subtotal = sum(Decimal(j['usd']) for j in batch)
-        parts.append(f'<h2>{label} · {len(batch)} 张 · US${subtotal}</h2>')
+        subtotal = sum(Decimal(j[unit]) for j in batch)
+        parts.append(f'<h2>{label} · {len(batch)} 张 · {symbol}{subtotal}</h2>')
         for j in batch:
             refs = '　'.join(f'图{n} {escape(names[k])}（{"待制作" if k in j["pending"] else "待确认"}）'
                            for n,k in enumerate(j['refs'],1)) or '纯文字'
             warnings = ''.join(f'<p><strong>需复核</strong>　{escape(w)}</p>' for w in j['warnings'])
-            parts.append(f'''<article id="{escape(j['id'])}"><small>{escape(j['profile'])}　·　{escape(j['ratio'])}　·　US${j['usd']}</small>
+            parts.append(f'''<article id="{escape(j['id'])}"><small>{escape(j['profile'])}　·　{escape(j['ratio'])}　·　{symbol}{j[unit]}</small>
 <h3>{LABELS[j['kind']]}　·　{escape(j['title'])}</h3>{warnings}<p>{escape(j['usage'])}</p><b>{refs}</b>
 <pre>{escape(j['prompt'])}</pre><button onclick="copyPrompt(this)">复制完整提示词</button>　<small>{escape(j['id'])}</small></article>''')
     if q['excluded']:

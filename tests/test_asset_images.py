@@ -50,6 +50,35 @@ class AssetImageTests(unittest.TestCase):
         return dict(quote_sha256=report['quote_sha256'],jobs=['guide','set'],
                     approved_refs=[],max_usd=str(2*self.price))
 
+    def test_qwen_currency_and_credential_boundaries(self):
+        self.recipe['profile']='qwen-image-2.1-turbo'
+        self.recipe['images'][1]['profile']='qwen-image-2.1-pro'
+        report=images.preview(self.assets,self.recipe,self.out)
+        self.assertEqual(report['total_cny'],'0.45')
+        self.assertNotIn('total_usd',report)
+        html=(self.out/'index.html').read_text()
+        self.assertIn('¥0.45',html)
+        self.assertNotIn('US$',html)
+        decision=dict(quote_sha256=report['quote_sha256'],jobs=['guide','set'],approved_refs=[])
+        for budget, error in [(dict(max_usd='9'),'CNY'),(dict(max_cny='0.34'),'budget'),
+                              (dict(max_cny='0.35'),'DASHSCOPE_API_KEY')]:
+            with patch.dict(os.environ,DASHSCOPE_API_KEY=''), self.assertRaisesRegex(ValueError,error):
+                images.execute(self.assets,self.out,dict(decision,**budget))
+        self.api.assert_not_called()
+        self.assertFalse((self.out/'run').exists())
+        with patch.dict(os.environ,DASHSCOPE_API_KEY='dummy',REPLICATE_API_TOKEN=''), \
+                patch.object(images,'save_image',side_effect=lambda data,path:path.write_bytes(data)):
+            result=images.execute(self.assets,self.out,dict(decision,max_cny='0.35'))
+        self.assertEqual(result['estimated_cny'],'0.35')
+        self.assertEqual(self.api.call_count,2)
+        self.assertEqual(read(self.out/'run/set.attempt.json')['estimate_cny'],'0.25')
+
+    def test_separate_currency_quotes(self):
+        self.recipe['images'][1]['profile']='qwen-image-2.1-pro'
+        with self.assertRaisesRegex(ValueError,'separate quotes'):
+            images.preview(self.assets,self.recipe,self.out)
+        self.assertFalse(self.out.exists())
+
     def test_offline_total_and_pending(self):
         self.approve()
         q = read(self.out/'quote.json')

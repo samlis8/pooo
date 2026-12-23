@@ -35,7 +35,7 @@ class ConfigTests(unittest.TestCase):
         config.select("image", "nano-banana")
         self.assertEqual(
             set(self.env.read_text().splitlines()),
-            {"REPLICATE_API_TOKEN=", "MINIMAX_API_KEY=", "ARK_API_KEY="},
+            {"DASHSCOPE_API_KEY=", "REPLICATE_API_TOKEN=", "MINIMAX_API_KEY=", "ARK_API_KEY="},
         )
         if os.name == "posix":
             for p, mode in [(self.root, 0o700), (self.prefs, 0o600), (self.env, 0o600)]:
@@ -92,6 +92,7 @@ class ConfigTests(unittest.TestCase):
 
     def test_check_is_read_only_and_redacted(self):
         for kind, model, key, host, payload in [
+            ("image", "qwen-image-2.1-pro", "DASHSCOPE_API_KEY", "dashscope.aliyuncs.com", {"data": []}),
             ("image", "nano-banana", "REPLICATE_API_TOKEN", "api.replicate.com", {"username": "private"}),
             ("video", "seedance", "ARK_API_KEY", "ark.cn-beijing.volces.com", {"items": []}),
             ("video", "minimax-h3", "MINIMAX_API_KEY", "api.minimax.io", {"items": []}),

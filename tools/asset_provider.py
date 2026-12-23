@@ -1,8 +1,9 @@
-"""Submit one approved image-generation prediction to Replicate and return its bytes."""
+"""Submit one approved image-generation request and return its bytes."""
 import base64
 import json
 import re
 import time
+import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
@@ -16,10 +17,17 @@ urlopen = build_opener(NoRedirect()).open
 
 
 REPLICATE_API = "https://api.replicate.com/v1"
+DASHSCOPE_IMAGES_API = "https://dashscope.aliyuncs.com/compatible-mode/v1/images/generations"
 MAX_DATA_URI_BYTES = 256 * 1024
 MAX_POLLS = 120
 POLL_SECONDS = 1
 _MODEL_ID = re.compile(r"[a-z0-9][a-z0-9_.-]*/[a-z0-9][a-z0-9_.-]*$")
+_DASHSCOPE_MODEL_ID = re.compile(r"qwen-image-2\.1-(?:turbo|pro)$")
+_DASHSCOPE_SIZES = {
+    "1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536",
+    "4:3": "1344x1008", "3:4": "1152x1536", "4:5": "1024x1280",
+    "5:4": "1280x1024", "16:9": "1536x864", "9:16": "864x1536",
+}
 
 
 class AssetProviderError(RuntimeError):
@@ -27,8 +35,9 @@ class AssetProviderError(RuntimeError):
 
 
 def build_input(profile, prompt, ratio, refs):
-    """Build the model-specific Replicate input without reading files or credentials."""
-    if profile.get("protocol") != "replicate":
+    """Build a provider request without reading files or credentials."""
+    protocol = profile.get("protocol")
+    if protocol not in ("replicate", "dashscope"):
         raise ValueError("unsupported image provider protocol")
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be non-empty")
@@ -38,6 +47,22 @@ def build_input(profile, prompt, ratio, refs):
         raise ValueError("too many reference images")
     if any(not isinstance(ref, str) or not ref for ref in refs):
         raise ValueError("reference images must be non-empty strings")
+    if protocol == "dashscope":
+        model = profile.get("model")
+        if not isinstance(model, str) or not _DASHSCOPE_MODEL_ID.fullmatch(model):
+            raise ValueError("invalid image model")
+        body = {
+            "model": model,
+            "prompt": prompt,
+            "response_format": "b64_json",
+            "n": 1,
+            "size": _DASHSCOPE_SIZES[ratio],
+            "prompt_extend": False,
+            "watermark": False,
+        }
+        if refs:
+            body["image"] = refs
+        return body
     fields = profile.get("input", {})
     try:
         body = dict(fields["fixed"])
@@ -80,6 +105,11 @@ def _read_json(request):
         return json.loads(response.read().decode("utf-8"))
 
 
+def _read_json_response(request, timeout=30):
+    with urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8")), getattr(response, "headers", {}) or {}
+
+
 def _prediction_request(url, token, body=None):
     headers = {"Authorization": f"Bearer {token}"}
     data = None
@@ -102,14 +132,16 @@ def _output_url(prediction):
 
 
 def generate(profile, prompt, ratio, paths, *, on_submitted):
-    """Submit exactly one asynchronous prediction, report its ID, poll, then download its first image."""
+    """Submit exactly one request, report its ID, then return its first image."""
     if not isinstance(paths, list):
         raise ValueError("reference images must be a list of Paths")
+    refs = [_data_uri(path) for path in paths]
+    input_body = build_input(profile, prompt, ratio, refs)
+    if profile.get("protocol") == "dashscope":
+        return _generate_dashscope(input_body, on_submitted)
     model = profile.get("model")
     if not isinstance(model, str) or not _MODEL_ID.fullmatch(model):
         raise ValueError("invalid image model")
-    refs = [_data_uri(path) for path in paths]
-    input_body = build_input(profile, prompt, ratio, refs)
     token = credential("REPLICATE_API_TOKEN")
     if not token:
         raise AssetProviderError("REPLICATE_API_TOKEN is required")
@@ -137,3 +169,28 @@ def generate(profile, prompt, ratio, paths, *, on_submitted):
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
         raise AssetProviderError("Replicate request failed") from None
     raise AssetProviderError("Replicate prediction timed out")
+
+
+def _generate_dashscope(input_body, on_submitted):
+    token = credential("DASHSCOPE_API_KEY")
+    if not token:
+        raise AssetProviderError("DASHSCOPE_API_KEY is required")
+    try:
+        result, headers = _read_json_response(
+            _prediction_request(DASHSCOPE_IMAGES_API, token, input_body), timeout=600)
+        request_id = headers.get("x-request-id") or headers.get("x-dashscope-request-id")
+        data = result.get("data") if isinstance(result, dict) else None
+        output = data[0].get("b64_json") if isinstance(data, list) and data and isinstance(data[0], dict) else None
+        if not isinstance(result, dict) or result.get("error"):
+            raise AssetProviderError("DashScope request failed")
+        if not isinstance(output, str):
+            raise AssetProviderError("DashScope returned no image")
+        image = base64.b64decode(output, validate=True)
+        if not image:
+            raise AssetProviderError("DashScope returned no image")
+        on_submitted(request_id if isinstance(request_id, str) and request_id else f"local-{uuid.uuid4().hex}")
+        return image
+    except AssetProviderError:
+        raise
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        raise AssetProviderError("DashScope request failed") from None

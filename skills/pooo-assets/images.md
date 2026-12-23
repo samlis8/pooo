@@ -33,13 +33,15 @@ Present NEW_QUOTE/index.html and quote.json. Review the actual upload copies und
 
 ## Produce and review
 
-Record the approved quote digest from preview, selected jobs, spending ceiling in USD and exactly the input IDs authorized for this batch. For example, after approval of only the first image at the indicated price:
+Record the approved quote digest from preview, selected jobs, spending ceiling in the quoted currency and exactly the input IDs authorized for this batch. For example, after approval of only the first image at the indicated price:
 
 ```json
 {"quote_sha256":"<digest>","jobs":["guide"],"max_usd":"0.04","approved_refs":[]}
 ```
 
-Read REPLICATE_API_TOKEN through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
+Use separate quotes for CNY and USD. For `qwen-image-2.1-turbo` and `qwen-image-2.1-pro` use `total_cny` and approve with `max_cny`. Replicate uses `total_usd` and `max_usd`.
+
+Read DASHSCOPE_API_KEY (Beijing) or REPLICATE_API_TOKEN through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
 
 ```sh
 python3 -B tools/asset_images.py execute PACKAGE NEW_QUOTE APPROVAL.json
