@@ -10,10 +10,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if __package__:
-    from . import validate, visual_style as visual
+    from . import validate, visual_style as visual, asset_prompt
     from .asset_review import review
 else:
-    import validate, visual_style as visual
+    import validate, visual_style as visual, asset_prompt
     from asset_review import review
 
 
@@ -97,6 +97,7 @@ def prepare(plan, sources, folder, dest):
     shots = {s['id'] for s in data.get('storyboard', {}).get('shots', [])}
     ids = set()
     provenance = {}
+    style = data['project']['visual_style'] if visual.KEY in data else ''
     for item in plan['items']:
         key, target, role = item['id'], item['target'], item['role']
         require(re.fullmatch('[a-zA-Z0-9_-]+', key) and key.lower() not in ids, 'invalid or duplicate ID')
@@ -115,7 +116,12 @@ def prepare(plan, sources, folder, dest):
         elif role == 'image' and catalog[target].get('reference_images'):
             item['existing'] = '上游已有参考地址，未联网核实。优先核实并复用。'
         if 'source' not in item:
-            require(item.get('prompt','').strip() and role != 'comparison', 'missing asset brief')
+            require(isinstance(item.get('prompt'), str) and item['prompt'].strip()
+                    and role != 'comparison', f'{key}: missing asset brief')
+            if role in ('image','boundary'):
+                require('subject' in item, f'{key}: missing subject for new visual brief')
+                _, item['prompt'], _ = asset_prompt.compile_prompt(
+                    item, item['prompt'], style, linked=visual.KEY in data)
             item['status'] = 'missing'
             continue
         label = item['source']

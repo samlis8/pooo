@@ -9,12 +9,12 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 if __package__:
-    from . import asset_provider as provider, visual_style as visual
+    from . import asset_provider as provider, asset_prompt
     from .prepare_assets import digest, read, write, require, review
     from .image_estimate import render
     from .pooo_config import preferred, credential
 else:
-    import asset_provider as provider, visual_style as visual
+    import asset_provider as provider, asset_prompt
     from prepare_assets import digest, read, write, require, review
     from image_estimate import render
     from pooo_config import preferred, credential
@@ -89,17 +89,15 @@ def estimate(package, recipe, copies=None):
                     f'{key}: unplanned, circular or invalid reference {ref}')
             if source['status']=='missing':
                 pending.append(ref)
-        prompt = spec.get('prompt', item['prompt']).strip()
-        require(prompt, f'{key}: empty prompt')
         style = recipe.get('style','').strip()
         if 'visual_style' in manifest:
             require(not style or style == manifest['visual_style'], 'conflicting image recipe style')
-            prompt = visual.prompt(manifest['visual_style'], prompt)
-        else:
-            prompt = '\n'.join(filter(None, [style,prompt]))
+            style = manifest['visual_style']
+        kind, prompt, warnings = asset_prompt.compile_prompt(
+            item, spec.get('prompt', item['prompt']), style, linked='visual_style' in manifest)
         body = provider.build_input(profile,prompt,ratio,['asset:'+ref for ref in refs])
         jobs.append(dict(id=key, title=item['title'], target=item['target'], usage=item['usage'],
-                         prompt=prompt, ratio=ratio, profile=profile['id'], refs=refs,
+                         kind=kind, warnings=warnings, prompt=prompt, ratio=ratio, profile=profile['id'], refs=refs,
                          pending=pending, input_preview=body, usd=str(price)))
         seen.add(key)
         total += price
@@ -157,6 +155,8 @@ def execute(package, folder, decision):
     require(isinstance(decision['approved_refs'],list) and set(decision['approved_refs'])==refs,
             'approve exactly the referenced images for upload')
     _, manifest, items = inventory(package)
+    for key in chosen:
+        require('subject' in items[key], f'{key}: missing subject, rebuild the asset plan and quote')
     for key in refs:
         ref = q['inputs'][key]
         require(digest(folder/ref['file'])==ref['sha256'], 'changed upload copy')

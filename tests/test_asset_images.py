@@ -30,7 +30,7 @@ class AssetImageTests(unittest.TestCase):
         self.out = self.root/'quote'
         plan = dict(title='雨夜站台', targets=['characters/guide','locations/platform','shots/cut/start'],
                     items=[dict(id=key,target=target,role=role,title=key,preserve='深蓝',vary='照明',
-                                usage='雨夜',prompt='测试外部素材 '+key) for key,target,role in [
+                                usage='雨夜',subject=key,prompt='测试外部素材 '+key) for key,target,role in [
                                     ('guide','characters/guide','image'),
                                     ('set','locations/platform','image'),
                                     ('start','shots/cut/start','boundary'),
@@ -145,7 +145,7 @@ class AssetImageTests(unittest.TestCase):
         style = bundle['project']['visual_style']
         write(src/'visual-style.json',dict(status='confirmed',source='specified',text=style))
         item = dict(id='guide',title='梅',target='characters/mei',role='image',
-                    usage='站台',preserve='雨衣',vary='表情',prompt='雨夜站台上的梅')
+                    usage='站台',preserve='雨衣',vary='表情',subject='梅',prompt='雨夜站台上的梅')
         write(package/'asset-check.json',prepare(dict(title='站台',items=[item]),{},src,package))
         recipe = dict(self.recipe,images=[dict(id='guide')],style='')
         with self.assertRaisesRegex(ValueError,'conflicting image'):

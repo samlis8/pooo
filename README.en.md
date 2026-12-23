@@ -262,7 +262,7 @@ Each task defaults to its own directory under `results/`. Give the assistant the
 
 ### How can images and video share a visual style?
 
-The confirmed style text is included in image and video prompts. Reference assets can additionally constrain faces, clothes, and layout. Review candidates before reuse. When style changes, review old images again. See [image production and approval](skills/pooo-assets/images.md).
+Video keeps the confirmed style. [Five image brief types](skills/pooo-assets/prompts.md) guide reference preparation. Base looks, scenes and props omit recognized standalone expression cues. Preflight checks the declared subject and required or excluded terms. Review spatial relationships manually. Reference assets can additionally constrain faces, clothes, and layout. Review candidates before reuse. When style changes, review old images again. See [image production and approval](skills/pooo-assets/images.md).
 
 ### Is dialogue sent to the video model?
 

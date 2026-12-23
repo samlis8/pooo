@@ -8,7 +8,7 @@ From the repository root run Python 3 with FFmpeg available for local media. Sav
   "targets": ["characters/guide", "locations/pier"],
   "items": [
     {"id":"guide_rain","target":"characters/guide","role":"image","title":"向导 · 雨衣","usage":"渡口对白","preserve":"短发、深蓝雨衣","vary":"姿势、表情","source":"take","frame":24},
-    {"id":"pier","target":"locations/pier","role":"image","title":"渡口","usage":"对岸反打","preserve":"木栈桥、右侧灯柱","vary":"视角","prompt":"雨夜渡口无人全景，木栈桥沿河岸延伸，右侧暖色灯柱照出湿木纹理。"}
+    {"id":"pier","target":"locations/pier","role":"image","title":"渡口","usage":"对岸反打","preserve":"木栈桥、右侧灯柱","vary":"视角","subject":"渡口","required_terms":["木栈桥","右侧暖色灯柱"],"prompt":"雨夜渡口无人全景，木栈桥沿河岸延伸，右侧暖色灯柱照出湿木纹理。"}
   ],
   "joins": ["实拍末帧向导背对镜头，下一镜正面为反打，保留右手持伞。"]
 }
@@ -19,6 +19,7 @@ python3 -B tools/prepare_assets.py PLAN.json NEW_DIR --source take=/path/to/take
 ```
 
 - For a production add `--direction READY_DIR`. Read IDs from its project and storyboard instead of targets. Use `characters/ID` (including groups and looks), `locations/ID`, `props/ID` or `shots/ID/start` and `shots/ID/end`. Optional `shots` lists applicable shot IDs. Check planned coverage against story, actual cast, props, locked images and any job list. Never silently replace a confirmed source.
+- Use the [category and term checks](prompts.md) for missing images and boundaries. Declare subject, kind when needed, and any required_terms and avoid_terms on the item.
 - Each item has a unique filename-safe ID, target, role, title, usage, preserve and vary. Roles are image, boundary, voice and comparison. Supply a source label and zero-based decoded frame index for video, or a local image (first frame). Voice uses `"interval":[start,end]` in source seconds. Each source needs its own --source. Missing items omit source and include prompt. Describe differences and uncertainties in usage and joins. The tool extracts frames and unseparated PCM clips, records hashes, rejects bad references and publishes to a new directory. Frame choice, identity and physical continuity require review.
 - Deliver index.html, assets.json, media and asset-check.json together. A failed run publishes no new package. New revisions use new directories. Never edit approval state into a candidate.
 

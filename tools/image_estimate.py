@@ -2,6 +2,11 @@
 from decimal import Decimal
 from html import escape
 
+if __package__:
+    from .asset_prompt import LABELS
+else:
+    from asset_prompt import LABELS
+
 
 def render(q):
     title = escape(q['title'])
@@ -42,8 +47,9 @@ a{{color:#175b51}}footer{{padding:2em 0}}summary{{cursor:pointer}}nav a{{display
         for j in batch:
             refs = '　'.join(f'图{n} {escape(names[k])}（{"待制作" if k in j["pending"] else "待确认"}）'
                            for n,k in enumerate(j['refs'],1)) or '纯文字'
+            warnings = ''.join(f'<p><strong>需复核</strong>　{escape(w)}</p>' for w in j['warnings'])
             parts.append(f'''<article id="{escape(j['id'])}"><small>{escape(j['profile'])}　·　{escape(j['ratio'])}　·　US${j['usd']}</small>
-<h3>{escape(j['title'])}</h3><p>{escape(j['usage'])}</p><b>{refs}</b>
+<h3>{LABELS[j['kind']]}　·　{escape(j['title'])}</h3>{warnings}<p>{escape(j['usage'])}</p><b>{refs}</b>
 <pre>{escape(j['prompt'])}</pre><button onclick="copyPrompt(this)">复制完整提示词</button>　<small>{escape(j['id'])}</small></article>''')
     if q['excluded']:
         parts.append('<p>本次未计价的缺件　'+escape('、'.join(q['excluded']))+'</p>')
