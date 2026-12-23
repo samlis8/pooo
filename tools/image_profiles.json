@@ -31,6 +31,36 @@
       }
     },
     {
+      "id": "qwen-image-2",
+      "model": "qwen/qwen-image-2",
+      "protocol": "replicate",
+      "price_usd": "0.035",
+      "source": "https://replicate.com/qwen/qwen-image-2/api/schema",
+      "max_references": 1,
+      "ratios": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2"],
+      "input": {
+        "prompt_field": "prompt",
+        "reference_field": "image",
+        "ratio_field": "aspect_ratio",
+        "fixed": {"enable_prompt_expansion": false}
+      }
+    },
+    {
+      "id": "qwen-image-2-pro",
+      "model": "qwen/qwen-image-2-pro",
+      "protocol": "replicate",
+      "price_usd": "0.075",
+      "source": "https://replicate.com/qwen/qwen-image-2-pro/api/schema",
+      "max_references": 1,
+      "ratios": ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2"],
+      "input": {
+        "prompt_field": "prompt",
+        "reference_field": "image",
+        "ratio_field": "aspect_ratio",
+        "fixed": {"enable_prompt_expansion": false}
+      }
+    },
+    {
       "id": "qwen-image-2.1-turbo",
       "model": "qwen-image-2.1-turbo",
       "protocol": "dashscope",

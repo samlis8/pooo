@@ -13,7 +13,9 @@ if __package__:
 else:
     from pooo_config import NoRedirect, credential
 
-urlopen = build_opener(NoRedirect()).open
+_opener = build_opener(NoRedirect())
+_opener.addheaders = [("User-Agent", "Pooo/0.1.0")]
+urlopen = _opener.open
 
 
 REPLICATE_API = "https://api.replicate.com/v1"
@@ -67,7 +69,11 @@ def build_input(profile, prompt, ratio, refs):
     try:
         body = dict(fields["fixed"])
         body[fields["prompt_field"]] = prompt
-        body[fields["references_field"]] = refs
+        if "reference_field" in fields:
+            if refs:
+                body[fields["reference_field"]], = refs
+        else:
+            body[fields["references_field"]] = refs
         body[fields["ratio_field"]] = ratio
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError("invalid image profile input schema") from error
