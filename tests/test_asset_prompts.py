@@ -163,3 +163,85 @@ class PromptTests(unittest.TestCase):
         html=(self.root/'mixed/index.html').read_text()
         self.assertIn('水墨线条配夸张表情',html)
         self.assertIn('需复核',html)
+
+    def test_turnaround_proportions_and_wardrobe_survive_override(self):
+        self.actor.update(prompt='女主，米色外套双肩穿稳，袖口翻折。同一人全身三视图，头顶与鞋底完整入画。',
+                          required_terms=['双肩穿稳','袖口翻折'], avoid_terms=['滑肩'])
+        self.build(self.actor)
+        exported = read(self.package/'assets.json')['items'][0]['prompt']
+        self.assertIn('膝',exported)
+        self.assertIn('肩线',exported)
+        self.assertIn('门襟',exported)
+        self.recipe['images'][0]['prompt']='女主，米色外套双肩穿稳，袖口翻折。'
+        job=images.estimate(self.package,self.recipe)['jobs'][0]
+        self.assertIn('三视图',job['prompt'])
+        self.assertIn('膝',job['input_preview']['prompt'])
+        self.assertTrue(job['warnings'])  # Portrait canvas squeezes three views.
+        for bad in ['女主，袖口翻折。','女主双肩穿稳，袖口翻折，侧面滑肩。']:
+            self.recipe['images'][0]['prompt']=bad
+            with self.assertRaises(ValueError):
+                images.estimate(self.package,self.recipe)
+
+    def test_isolated_prop_fills_frame_once(self):
+        self.bag['prompt']+='浅灰背景，单件静物完整入画，四周留白。'
+        self.build(self.bag)
+        exported=read(self.package/'assets.json')['items'][0]['prompt']
+        self.assertIn('四角',exported)
+        job=images.estimate(self.package,self.recipe)['jobs'][0]
+        self.assertEqual(job['prompt'], '二维都市国漫，精致线稿、鲜明色彩\n'+exported)
+        self.assertEqual(job['prompt'].count('四角'),1)
+        self.assertNotIn('街景',job['prompt'])
+        self.assertFalse(job['warnings'])
+
+    def test_explicit_layout_cannot_be_dropped_by_recipe(self):
+        self.bag.update(layout='isolated',avoid_terms=['街景'])
+        self.build(self.bag)
+        self.recipe['images'][0].update(prompt='购物袋，白色底。')
+        self.assertIn('四角',images.estimate(self.package,self.recipe)['jobs'][0]['prompt'])
+        self.recipe['images'][0]['prompt']='购物袋，四周是街景'
+        with self.assertRaisesRegex(ValueError,'bag.*街景'):
+            images.estimate(self.package,self.recipe)
+
+    def test_composition_scope(self):
+        self.build(dict(self.actor,layout='custom',prompt='女主，刻意滑肩的全身三视图'),
+                   dict(self.actor,id='detail',prompt='女主半身正面'),
+                   dict(self.actor,id='face',kind='expression',prompt='女主表情全身三视图'),
+                   dict(self.bag,prompt='街景中手持购物袋'),
+                   brief('cut','shots/s/start','购物袋','窗前的购物袋，单件静物'))
+        for j in images.estimate(self.package,self.recipe)['jobs']:
+            self.assertNotIn('门襟',j['prompt'])
+            self.assertNotIn('四角',j['prompt'])
+
+    def test_incompatible_layout(self):
+        with self.assertRaisesRegex(ValueError,'bag.*layout'):
+            self.build(dict(self.bag,layout='turnaround'))
+
+    def test_english_layout_and_landscape(self):
+        self.build(brief('coat','characters/a','guide','Full-body turnaround of a guide in a blue coat fitted over both shoulders.'),
+                   brief('pen','props/pen','pen','Isolated pen on white.',layout='isolated'))
+        self.recipe.update(style='Ink drawing',ratio='16:9')
+        actor,prop=images.estimate(self.package,self.recipe)['jobs']
+        self.assertIn('knees',actor['prompt'])
+        self.assertFalse(actor['warnings'])
+        self.assertIn('corners',prop['prompt'])
+
+    def test_shoulder_length_hair_is_not_a_wardrobe_lock(self):
+        self.actor['prompt']='女主，深棕长发自然披肩，米色翻领外套敞开。全身三视图。'
+        self.build(self.actor)
+        self.recipe['ratio']='16:9'
+        job=images.estimate(self.package,self.recipe)['jobs'][0]
+        self.assertTrue(any('外套' in w for w in job['warnings']))
+        self.assertEqual(job['prompt'].count('髋到膝'),1)
+
+    def test_background_conflict_and_negative_layout(self):
+        self.build(dict(self.bag,layout='isolated',prompt='购物袋，放在街景前的背景板上。'),
+                   dict(self.actor,prompt='女主半身，不要全身三视图。'))
+        bag,portrait=images.estimate(self.package,self.recipe)['jobs']
+        self.assertTrue(any('背景' in w for w in bag['warnings']))
+        self.assertNotIn('膝',portrait['prompt'])
+
+    def test_added_text_cannot_satisfy_required_terms(self):
+        self.build(dict(self.actor,layout='turnaround',prompt='女主，衣服肩线对齐。',required_terms=['肩线']))
+        self.recipe['images'][0]['prompt']='女主全身三视图。'
+        with self.assertRaisesRegex(ValueError,'actor.*肩线'):
+            images.estimate(self.package,self.recipe)

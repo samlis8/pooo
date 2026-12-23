@@ -18,6 +18,55 @@ EXPRESSION = re.compile(
     r'|(?:(?:exaggerated|expressive|comic|comedic|cartoon|facial|character) )*expressions?', re.I)
 SEPARATOR = re.compile(r'([，,、。；;！!?？\n]+|\.(?=\s|$))')
 
+# The same text passes through preparation, quotation and execution.
+TURNAROUND = (
+    '同一人全身三视图，正、侧、背平视等比并排。保留设定头身比，髋、膝、踝在各视图分别等高，'
+    '髋到膝、膝到踝两段长度清晰，双脚落在同一基线。头顶和鞋底均留空，空间不足时整体等比缩小。'
+    '三视图为同一套衣服、同一穿法。按设定固定肩线落点，门襟开合、袖口状态和下摆高度逐一对应。',
+    'Full-body turnaround, front, side and back at eye level. Preserve the designed proportions. '
+    'Align hips, knees and ankles across views, with distinct thighs and shins, feet on one baseline. '
+    'Scale each figure uniformly to leave room above the head and below the shoes. '
+    'Keep the same outfit and fit. Match shoulder placement, closures, cuff state and hem height in every view.')
+ISOLATED = (
+    '画风仅用于物件本身。单件居中，轮廓完整。背景为一整片无缝纯色，连续铺满画布四边和四角，'
+    '物件外的全部留白与画面边缘同色。',
+    'Apply the style to the object alone. Center one complete silhouette. A single seamless flat '
+    'background color fills all negative space to all four edges and corners of the canvas.')
+
+
+def layout_cue(item, kind, body, ratio, warnings):
+    layout = item.get('layout')
+    if 'layout' in item:
+        allowed = {'character': 'turnaround', 'prop': 'isolated'}
+        if layout != 'custom' and (kind not in allowed or layout != allowed[kind]):
+            raise ValueError(f'{item["id"]}: incompatible layout for {kind}')
+    else:
+        # Keep the intended framing even if a recipe replaces the descriptive text.
+        text = item['prompt'] + '\n' + body
+        if kind == 'character' and any(contains(text, term, positive=True) for term in
+                ('全身三视图', '全身正侧背三视图', 'full-body turnaround', 'full body turnaround',
+                 'full-body three-view', 'full body three-view')):
+            layout = 'turnaround'
+        elif kind == 'prop' and any(contains(text, term, positive=True) for term in
+                ('单件静物', 'isolated prop', 'isolated object')):
+            layout = 'isolated'
+    language = 0 if re.search(r'[\u4e00-\u9fff]', body) else 1
+    if layout == 'turnaround':
+        brief = body.removesuffix(TURNAROUND[language])
+        if re.search(r'外套|夹克|大衣|\b(?:coat|jacket)\b', brief, re.I) and not re.search(
+                r'双肩|两肩|肩线|肩缝|露肩|滑肩|斜肩|单肩|落肩|肩头|shoulder seams?|both shoulders|off.the.shoulder', brief, re.I):
+            warnings.append('请明确外套在双肩的穿法，区分敞开门襟和衣领滑落。')
+        if isinstance(ratio, str) and re.fullmatch(r'\d+:\d+', ratio):
+            width, height = map(int, ratio.split(':'))
+            if width <= height:
+                warnings.append('三视图在方形或竖幅上可能挤压身形。建议横幅，或改用单视角。')
+        return TURNAROUND[language]
+    if layout == 'isolated':
+        if re.search(r'街景|画中画|背景板|相框|street scene|picture.in.picture|backdrop panel', body, re.I):
+            warnings.append('单件静物描述中出现了环境或边框，请检查纯色背景能否覆盖整幅画面。')
+        return ISOLATED[language]
+    return ''
+
 
 def neutral_style(style):
     parts = SEPARATOR.split(style)
@@ -43,7 +92,7 @@ def contains(body, term, positive=False):
     return False
 
 
-def compile_prompt(item, body, style='', linked=False):
+def compile_prompt(item, body, style='', linked=False, ratio=None):
     key = item['id']
     default = KINDS.get(item['target'].split('/')[0])
     kind = item.get('kind', default)
@@ -65,10 +114,13 @@ def compile_prompt(item, body, style='', linked=False):
             raise ValueError(f'{key}: conflicting visual style in prompt')
     elif style and body.startswith(style) and (body == style or body[len(style)] in '。\n，,；;'):
         body = body[len(style):].lstrip('。\n，,；; ')
+    warnings = []
+    cue = layout_cue(item, kind, body, ratio, warnings)
+    if cue:
+        body = body.removesuffix(cue).strip()
     if not body:
         raise ValueError(f'{key}: empty prompt after style')
 
-    warnings = []
     required = item.get('required_terms', [])
     avoid = item.get('avoid_terms', [])
     for field, terms in [('required_terms',required), ('avoid_terms',avoid)]:
@@ -92,6 +144,8 @@ def compile_prompt(item, body, style='', linked=False):
         for clause in SEPARATOR.split(body):
             if EXPRESSION.fullmatch(clause.strip()):
                 raise ValueError(f'{key}: unexpected expression cue: {clause}')
+    if cue:
+        body += '\n' + cue
     prompt = visual_style.prompt(scoped, body) if linked and scoped else '\n'.join(filter(None, [scoped, body]))
     for term in avoid:
         if contains(prompt,term.strip()):

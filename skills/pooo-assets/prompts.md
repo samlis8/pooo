@@ -12,23 +12,39 @@ Apply this to new visual assets, including prompt-only exports. Keep the approve
 | props/ID · prop | Name one object, material, size, working parts, orientation and state. Use a plain surface and an unobstructed outline for isolated objects. | Keep a plain object free of invented faces, prints and extra contents. Describe capacity in dimensions or proportions. Keep story reveals out of the prompt. Preserve intentional artwork and living props if specified. |
 | shots/ID/start or end · keyframe | Use role boundary. Name the exact instant, visible identities, camera, pose, gaze, screen direction, contact, controlling hand, prop state and occlusions. | Compare both sides of the cut. A pending action must still be pending. Omit future reveals. Never use a location plate or generic portrait as an exact frame. |
 
+## Set the layout on the manifest item
+
+Choose a layout for the requested image, independent of the video's aspect ratio. The compiler adds the matching directions to the checked prompt in inventory, preview and execution. Recipe text can change the description but cannot remove the declared layout or satisfy required terms with automatically added words.
+
+- **turnaround** applies to a full-body character sheet. Prefer a landscape canvas for three views. Specify the intended build, relative leg length and body proportions from the approved design. For ordinary adult anatomy, describe a standing pelvis near mid-height and knees roughly halfway down the legs when appropriate. Keep stylized proportions, age and mobility aids as designed. Scale the entire figure to fit. Compare the heights of hips, knees and ankles across the sheet and check that thighs and shins are both present. Seeing shoes alone does not establish correct proportions.
+- **Keep the same outfit in all three views.** Describe the layer order, shoulder seams, front closure, cuffs, hem and accessories. An open coat can still sit securely on both shoulders. Put essential details in required_terms. Give an intentional wardrobe change a separate asset ID. If a group sheet repeatedly distorts a figure, recommend a single full-length front view first and derive further angles from an approved reference under a fresh quote.
+- **isolated** applies to a single prop on a continuous solid field. Specify one contrasting color all the way to the image edges. Keep the object's material and printing separate from its surroundings. Check the four borders, corners, gaps between handles and space inside chains at native resolution. A gray panel over a street scene fails the background check.
+- **custom** preserves a deliberately different composition, such as a seated character, a nonhuman design or an object in a room. No automatic layout directions are added. Subject, style and term checks still apply.
+
+Use explicit layouts on new sheets. Without a layout, recognized wording such as “全身三视图”, “full-body turnaround”, “单件静物” or “isolated prop” enables the corresponding directions for the matching category. Other briefs remain unchanged. When a proposed shot needs a different layout, revise the manifest and preview it again.
+
 ## Declare what must be checked
 
 For every new missing visual, put a concrete **subject** in the manifest item and repeat it in the prompt body. Use the same literal spelling. Add **required_terms** for decisive visible details and **avoid_terms** for words that must stay out of the model request, including negative instructions. Both are arrays of strings. Derive them from the individual brief. Use only meaningful constraints. The tool infers kind from the target unless an expression study is specified. Keep these fields on the manifest item even when a recipe supplies a different prompt.
 
-Example fields to merge into two separate items:
+Example fields to merge into separate items:
 
 ```json
 [
+  {
+    "target": "characters/lead", "layout": "turnaround", "subject": "青年女子",
+    "required_terms": ["膝盖", "双肩穿稳", "门襟敞开", "袖口翻折"], "avoid_terms": ["滑肩", "露肩"],
+    "prompt": "青年女子，修长成年体态，髋部接近身高中点，膝盖位于髋与脚踝之间的中段。深棕长发，米色翻领外套双肩穿稳，门襟敞开，两侧袖口翻折一次，内穿及膝浅色吊带裙和浅色单鞋。自然站立，双眼睁开。"
+  },
   {
     "target": "locations/road", "subject": "公交车",
     "required_terms": ["侧门", "路缘"], "avoid_terms": ["轿车"],
     "prompt": "夜间公交车停在路缘旁，车身侧门和一排高窗横贯后景。路缘一侧平视，中央留两人宽的空地。左上琥珀路灯，车窗映蓝光，无人空景。"
   },
   {
-    "target": "props/bag", "subject": "购物袋",
-    "required_terms": ["双提耳", "空袋"], "avoid_terms": ["刷", "人脸", "眼睛"],
-    "prompt": "一只不透明哑白购物袋，素面无图案，薄塑料软褶，双提耳完整，袋身高约为宽的一倍半。空袋直立，浅灰底，完整轮廓。"
+    "target": "props/bag", "layout": "isolated", "subject": "购物袋",
+    "required_terms": ["双提耳", "空袋", "浅灰色"], "avoid_terms": ["刷", "人脸", "眼睛", "街景", "背景板", "边框"],
+    "prompt": "一只不透明哑白购物袋，素面无图案，薄塑料软褶，双提耳完整，袋身高约为宽的一倍半。空袋直立，完整轮廓。提耳内外均为均匀浅灰色。"
   }
 ]
 ```

@@ -94,7 +94,7 @@ def estimate(package, recipe, copies=None):
             require(not style or style == manifest['visual_style'], 'conflicting image recipe style')
             style = manifest['visual_style']
         kind, prompt, warnings = asset_prompt.compile_prompt(
-            item, spec.get('prompt', item['prompt']), style, linked='visual_style' in manifest)
+            item, spec.get('prompt', item['prompt']), style, linked='visual_style' in manifest, ratio=ratio)
         body = provider.build_input(profile,prompt,ratio,['asset:'+ref for ref in refs])
         jobs.append(dict(id=key, title=item['title'], target=item['target'], usage=item['usage'],
                          kind=kind, warnings=warnings, prompt=prompt, ratio=ratio, profile=profile['id'], refs=refs,
