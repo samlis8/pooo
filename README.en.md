@@ -158,15 +158,16 @@ No key is needed for previews or estimates. Tell the assistant your preferred mo
 > **Version note**  If the extracted package does not contain `tools/pooo_config.py`, such as v0.1.0, set the [environment variables](#models-and-keys) where the assistant can read them. The automatic local-config steps below apply to packages that include that tool.
 
 ```text
-Use Qwen Image 3.0 Pro on Replicate for reference images and MiniMax H3 for video. Save my preferences and check the setup, but do not generate anything.
+For this project, use Replicate for both Qwen Image 3.0 Pro images and Seedance 2.0 video.
+Check the setup without saving model preferences, uploading files or generating media.
 ```
 
-1. **Choose models.** If you haven’t specified or saved an image model, Pooo recommends [Qwen Image 3.0 Pro on Replicate](https://replicate.com/alibaba/qwen-image-3-pro) first for text-only prompts or a single input image. You can choose another model or override it for one image. For multiple inputs, Pooo asks you to choose a compatible model such as Seedream 4.5. Video models are selected separately.
-2. **Enter keys.** First-time configuration creates `~/.pooo/` in your home directory. You do not create it yourself. The assistant gives you a local `.env` file link. Put the API key after the relevant equals sign and leave other lines blank. Never send keys in chat.
+1. **Choose models.** If you haven’t specified or saved an image model, Pooo recommends [Qwen Image 3.0 Pro on Replicate](https://replicate.com/alibaba/qwen-image-3-pro) first for text-only prompts or a single input image. You can choose another model or override it for one image. For multiple inputs, Pooo asks you to choose a compatible model such as Seedream 4.5. For video, choose [Seedance 2.0 on Replicate](https://replicate.com/bytedance/seedance-2.0), Seedance 2.0 on Beijing Ark or MiniMax H3. Include the provider when choosing Seedance.
+2. **Enter keys.** First-time configuration creates `~/.pooo/` in your home directory. You do not create it yourself. The assistant gives you a local `.env` file link. Put the API key after the relevant equals sign and leave other lines blank. In this example, enter `REPLICATE_API_TOKEN` once for both images and video. Never send keys in chat.
 3. **Reply “configured.”** The assistant checks that a key is present. To ask for provider authentication only, say “verify the image-service credential only, do not generate.” Verification reads an account, model-list or task-list endpoint and creates no media task.
 4. **Review the quote.** Choosing a model or entering a key never starts billing. Submission follows approval of that batch's assets, jobs, and budget. Select satisfactory images and clips only after results arrive.
 
-Preferences live in `config.json`. Keys live in the plain-text local `.env` beside it. Keep both private. You can keep them when updating or re-downloading Pooo. A temporary model override requires a fresh estimate and authorization. Submitted jobs continue to query their original provider.
+Choices apply to the current task by default. Pooo saves model preferences in `config.json` only on request. Keys live in the plain-text local `.env` beside it. Keep both private. You can keep them when updating or re-downloading Pooo. A temporary model override requires a fresh estimate and authorization. Submitted jobs continue to query their original provider.
 
 ### Using reference images in video
 
@@ -270,13 +271,13 @@ Yes. Speaker, exact words, voice, timing, ambience, and effects are sent with vi
 
 ### Models and keys
 
-Configure only services you intend to use. Both built-in image models use the same provider key. A nonempty environment variable with the same name takes precedence over the local file.
+Configure only services you intend to use. Replicate images and video share one API token. A nonempty environment variable with the same name takes precedence over the local file.
 
 | Service | Environment variable | Use |
 | --- | --- | --- |
 | MiniMax International | `MINIMAX_API_KEY` | MiniMax H3 video |
 | Volcano Ark, Beijing | `ARK_API_KEY` | Seedance video |
-| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro, Seedream 4.5, Nano Banana, Qwen Image 2 / 2 Pro reference images |
+| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro, Seedream 4.5, Nano Banana, Qwen Image 2 / 2 Pro reference images and Seedance 2.0 video |
 | [Alibaba Cloud Model Studio, Beijing](https://help.aliyun.com/zh/model-studio/get-api-key) | `DASHSCOPE_API_KEY` | Qwen-Image 2.1 Turbo / Pro |
 
 The available list depends on installed adapters. A custom provider needs an implemented and verified adapter. If a suitable model is unavailable, export prompts and generate elsewhere.
@@ -296,17 +297,17 @@ Editing needs FFmpeg support for `libx264`, `aac`, and `mov_text`. QC uses `blac
 <details>
 <summary><strong>Manage personal model configuration manually</strong></summary>
 
-Run from project root. These commands stay offline. `status` shows preferences, paths, and credential sources. `select` creates missing configuration files.
+Run from project root. These commands stay offline. `status` shows preferences, paths, and credential sources. `init` fills in missing templates. The last command previews an example offline. To save a default explicitly, run `python3 tools/pooo_config.py select video replicate-seedance-2.0` separately.
 
 ```bash
 python3 tools/pooo_config.py status
-python3 tools/pooo_config.py select image qwen-image-3-pro
-python3 tools/pooo_config.py select video minimax-h3
+python3 tools/pooo_config.py init
+python3 tools/adapters.py examples/lantern-flf.json --model replicate-seedance-2.0 --job job_01
 ```
 
-Images can also use `seedream-4.5`, `nano-banana`, `qwen-image-2`, `qwen-image-2-pro`, `qwen-image-2.1-turbo` or `qwen-image-2.1-pro`. Approve separate quotes for Alibaba Cloud in CNY and Replicate in USD. Video can use `seedance`. `python3 tools/pooo_config.py init` creates an empty template. macOS and Linux use permissions 0700 for the directory and 0600 for the file. Windows uses `.pooo` in the current user's home directory.
+Images can also use `seedream-4.5`, `nano-banana`, `qwen-image-2`, `qwen-image-2-pro`, `qwen-image-2.1-turbo` or `qwen-image-2.1-pro`. Approve separate quotes for Alibaba Cloud in CNY and Replicate in USD. Video supports `replicate-seedance-2.0` (Replicate, USD), `seedance` (Beijing Ark) and `minimax-h3` (MiniMax). `python3 tools/pooo_config.py init` creates an empty template. macOS and Linux use permissions 0700 for the directory and 0600 for the file. Windows uses `.pooo` in the current user's home directory.
 
-For online verification run `python3 tools/pooo_config.py verify image` or `python3 tools/pooo_config.py verify video`. A successful authenticated read means that read-only endpoint is reachable. It does not prove model access, credit, or generation quality. See [model selection and key setup](skills/model-setup.md).
+Without preferences, use `python3 tools/pooo_config.py verify video --model replicate-seedance-2.0` to verify the Replicate account online. With saved preferences, run `python3 tools/pooo_config.py verify image` or `python3 tools/pooo_config.py verify video`. A successful authenticated read means that read-only endpoint is reachable. It does not prove model access, credit, or generation quality. See [model selection and key setup](skills/model-setup.md).
 
 </details>
 
@@ -321,7 +322,7 @@ python3 tools/adapters.py examples/threshing-novel.json --job segment_01
 python3 -m unittest discover -s tests
 ```
 
-Append `--model minimax-h3` or `--model seedance` to preview a model. Example first/last-frame image URLs are placeholders. Use the stage-delivery command below for real work.
+Append `--model replicate-seedance-2.0` for Replicate. Omitting this flag still previews MiniMax H3 and Beijing Ark. Example first/last-frame image URLs are placeholders. Use the stage-delivery command below for real work.
 
 </details>
 

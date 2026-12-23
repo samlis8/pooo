@@ -15,6 +15,24 @@ class AdapterTests(unittest.TestCase):
                     "prompt": "正午打谷场，镜头缓慢横摇。", "duration_seconds": 4,
                     "aspect_ratio": "16:9", "reference_images": [], "attempts": []}
 
+    def test_replicate_inputs_and_native_dialogue(self):
+        model = "replicate-seedance-2.0"
+        urls = [f"https://example.com/{n}.png" for n in range(9)]
+        job = dict(self.job, aspect_ratio="9:16", prompt="图1朝右。图2朝左。\n【原生音画】\n甲：「看图1。」",
+                   mode="image_to_video", reference_images=urls, image_role="reference_image")
+        request = adapt(job, model)
+        self.assertEqual(request["auth_env"], "REPLICATE_API_TOKEN")
+        self.assertEqual(request["body"], {"input": dict(reference_images=urls,
+            prompt='[Image1]朝右。[Image2]朝左。\n【原生音画】\n甲："看图1。"',
+            resolution="720p", generate_audio=True, duration=4, aspect_ratio="9:16")})
+        for change in [dict(reference_images=urls[:1]), dict(reference_images=urls*2),
+                       dict(prompt="X"*4001), dict(duration_seconds=3)]:
+            with self.assertRaises(ValueError):
+                adapt(dict(job, **change), model)
+        first = dict(job, image_role="first_frame", reference_images=urls[:1], prompt="固定机位")
+        self.assertEqual(adapt(first, model)["body"]["input"]["image"], urls[0])
+        self.assertNotIn("image", adapt(self.job, model)["body"]["input"])
+
     def test_minimax_text(self):
         request = adapt(self.job, "minimax-h3")
         self.assertEqual(request["url"], "https://api.minimax.io/v2/video_generation")

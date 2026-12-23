@@ -83,8 +83,10 @@ def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=Fa
     use_saved_model = model is None
     if use_saved_model:
         model = pooo_config.preferred("video")
-    require(model in adapters.MODEL_IDS, "select a supported video model")
+    require(model in adapters.MODEL_IDS, "choose --model from " + ", ".join(adapters.MODEL_IDS))
     unit = money(rate)
+    if model == transport.REPLICATE:
+        require(currency == "USD", "Replicate quotes require USD")
     require(currency in ("USD", "CNY") and basis.strip(), "currency and rate source required")
     jobs = bundle["generation"]["jobs"]
     if ids is None:
@@ -119,12 +121,13 @@ def quote(root, model, rate, currency, basis, ids=None, take=1, *, submitting=Fa
         if not resume:
             transport.prepare(root, req)
         require(not any(w.startswith("WARNING:") for w in req["warnings"]), "unverified capability")
-        require(req["body"].get("generate_audio") is True, "native audio required")
+        params = req["body"]["input"] if model == transport.REPLICATE else req["body"]
+        require(params.get("generate_audio") is True, "native audio required")
         for url in job["reference_images"]:
             require(transport.local(url) or url.startswith("https://"), "hosted HTTPS references required")
             if url not in refs:
                 refs.append(url)
-        cost = unit * req["body"]["duration"]
+        cost = unit * params["duration"]
         total += cost
         items.append(dict(id=job["id"], shot_ids=job["shot_ids"], cost=str(cost), request=req))
     data = dict(
@@ -299,7 +302,7 @@ def run(root, q, approval, api, polls=120, resume=False, recover=None):
     name = expected["jobs"][0]["request"]["auth_env"]
     require(name == pooo_config.key_name("video", q["model"]), "credential mismatch")
     token = pooo_config.credential(name)
-    require(token, "missing video provider credential")
+    require(token, f"missing video provider credential: configure {name}")
     require(not recover or (resume and recover[0] in ids and recover[1]), "invalid recovery target")
     for key in ids:
         if recover and key != recover[0]:

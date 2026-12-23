@@ -52,9 +52,10 @@ class VideoProviderTests(unittest.TestCase):
         }
         self.minimax = adapt(job, "minimax-h3")
         self.seedance = adapt(job, "seedance")
+        self.replicate = adapt(job, "replicate-seedance-2.0")
 
     def test_submit_uses_provider_request_and_returns_task_id(self):
-        cases = ((self.minimax, {"task_id": "h3-1"}, "h3-1"), (self.seedance, {"id": "seed-1"}, "seed-1"))
+        cases = ((self.replicate, {"id": "abc"}, "abc"), (self.minimax, {"task_id": "h3-1"}, "h3-1"), (self.seedance, {"id": "seed-1"}, "seed-1"))
         for request, response, expected in cases:
             with (
                 self.subTest(provider=request["provider"]),
@@ -72,6 +73,35 @@ class VideoProviderTests(unittest.TestCase):
                 self.assertEqual(sent.get_method(), "POST")
                 self.assertEqual(sent.headers["Authorization"], "Bearer secret-token")
                 self.assertEqual(json.loads(sent.data), request["body"])
+
+    def test_replicate_polling_and_output(self):
+        statuses = {"starting": "queued", "processing": "running", "failed": "failed",
+                    "canceled": "cancelled", "aborted": "expired", "succeeded": "succeeded"}
+        url = "https://replicate.delivery/example/video.mp4"
+        for status, expected in statuses.items():
+            opener = Opener(Response(dict(id="abc", status=status, output=url)))
+            with patch("tools.video_provider.build_opener", return_value=opener), patch(
+                "tools.video_provider.socket.getaddrinfo", return_value=[(None,)*4+(("93.184.216.34",443),)]
+            ):
+                self.assertEqual(query(self.replicate, "test", "abc"),
+                                 (expected, url if status == "succeeded" else None))
+                self.assertEqual(opener.requests[0].full_url, "https://api.replicate.com/v1/predictions/abc")
+                self.assertEqual(opener.requests[0].get_method(), "GET")
+
+    def test_replicate_rejects_changed_endpoint_and_unknown_status(self):
+        with patch("tools.video_provider.build_opener") as opener:
+            with self.assertRaises(VideoProviderError):
+                submit(dict(self.replicate, url="https://api.replicate.com/v1/other"), "test")
+            with self.assertRaises(VideoProviderError):
+                query(self.replicate, "test", "../abc")
+            opener.assert_not_called()
+        other = Response(dict(id="abc", status="processing", model="alibaba/qwen-image-3-pro"))
+        with patch("tools.video_provider.build_opener", return_value=Opener(other)), self.assertRaises(VideoProviderError):
+            query(self.replicate, "test", "abc")
+        for status, output in [("pending", None), ("succeeded", None), ("succeeded", "http://localhost")]:
+            with patch("tools.video_provider.build_opener", return_value=Opener(
+                    Response(dict(id="abc", status=status, output=output)))), self.assertRaises(VideoProviderError):
+                query(self.replicate, "test", "abc")
 
     def test_query_normalizes_both_provider_responses(self):
         cases = (

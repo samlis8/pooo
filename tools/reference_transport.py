@@ -11,6 +11,8 @@ PREFIX = "pooo-png:"
 DATA = "data:image/png;base64,"
 MAX_IMAGE = 30_000_000
 MAX_BODY = 64_000_000
+REPLICATE = "replicate-seedance-2.0"
+INLINE_MODELS = ("seedance", REPLICATE)
 
 
 def local(ref):
@@ -61,17 +63,31 @@ def stage(dest, ref, data):
     target.write_bytes(data)
 
 
+def _slots(request):
+    body = request["body"]
+    if request["provider"] == REPLICATE:
+        params = body["input"]
+        for key in ("image", "last_frame_image"):
+            if key in params:
+                yield params, key
+        refs = params.get("reference_images", [])
+        for index in range(len(refs)):
+            yield refs, index
+    else:
+        for part in body["content"]:
+            if part["type"] == "image_url":
+                yield part["image_url"], "url"
+
+
 def prepare(root, request, *, encode=False):
     """Preflight the exact JSON wire size. Keep previews and approved quotes compact."""
-    if request["provider"] != "seedance":
+    if request["provider"] not in INLINE_MODELS:
         return request
     body = request["body"]
     size = len(json.dumps(body, ensure_ascii=False).encode())
     result = copy.deepcopy(request) if encode else request
-    for part in result["body"]["content"]:
-        if part["type"] != "image_url":
-            continue
-        ref = part["image_url"]["url"]
+    for container, key in _slots(result):
+        ref = container[key]
         if not local(ref):
             continue
         data = verified(path(root, ref), ref[len(PREFIX):])
@@ -82,5 +98,5 @@ def prepare(root, request, *, encode=False):
         if size > MAX_BODY:
             raise ValueError("Seedance request exceeds 64 MB; reduce images or authorize HTTPS hosting")
         if encode:
-            part["image_url"]["url"] = DATA + base64.b64encode(data).decode("ascii")
+            container[key] = DATA + base64.b64encode(data).decode("ascii")
     return result

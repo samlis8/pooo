@@ -90,6 +90,29 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             config.initialize()
 
+    def test_fresh_shared_token_without_saved_choices(self):
+        model = "replicate-seedance-2.0"
+        self.assertEqual(config.key_name("image", "qwen-image-3-pro"), config.key_name("video", model))
+        self.assertIsNone(config.status()["video"])
+        self.assertFalse(self.root.exists())
+        config.initialize()
+        self.assertEqual(self.env.read_text().count("REPLICATE_API_TOKEN="), 1)
+        self.env.write_text("REPLICATE_API_TOKEN=temporary")
+        with patch.object(config, "build_opener") as opener:
+            opener.return_value.open.return_value = io.BytesIO(b'{"username":"example"}')
+            self.assertEqual(config.verify("video", model), "authenticated")
+            self.assertEqual(opener.return_value.open.call_args.args[0].full_url,
+                             "https://api.replicate.com/v1/account")
+        self.assertEqual(config.preferences(), {})
+        config.select("image", "qwen-image-3-pro")
+        config.select("video", model)
+        for kind in ("image", "video"):
+            self.assertEqual(config.status()[kind]["source"], "file")
+            self.assertEqual(config.status()[kind]["provider"], "replicate")
+        config.select("video", "seedance")
+        self.assertEqual(config.preferred("image"), "qwen-image-3-pro")
+        self.assertEqual(config.status()["video"]["variable"], "ARK_API_KEY")
+
     def test_check_is_read_only_and_redacted(self):
         for kind, model, key, host, payload in [
             ("image", "qwen-image-2.1-pro", "DASHSCOPE_API_KEY", "dashscope.aliyuncs.com", {"data": []}),

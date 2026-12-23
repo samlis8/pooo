@@ -74,6 +74,68 @@ class Jobs(unittest.TestCase):
         self.q = video.quote(self.root, "seedance", "0.12", "CNY", "account", ["job_01"])
         self.approval.update(quote_sha256=self.q["sha256"], references=self.q["references"])
 
+    def test_replicate_usd_approval_inline_resume_and_provider_isolation(self):
+        self.local_quote()
+        with self.assertRaisesRegex(ValueError, "USD"):
+            video.quote(self.root, transport.REPLICATE, "0.18", "CNY", "test", ["job_01"])
+        self.q = video.quote(self.root, transport.REPLICATE, "0.18", "USD", "test", ["job_01"])
+        self.assertEqual(self.q["total"], "1.80")
+        self.assertNotIn(transport.DATA, json.dumps(self.q))
+        with self.assertRaisesRegex(ValueError, "approval"):
+            self.run_job()
+        self.approval.update(quote_sha256=self.q["sha256"], currency="USD", max_cost="1.80")
+        with patch.dict(os.environ, {"REPLICATE_API_TOKEN": ""}), self.assertRaisesRegex(
+            ValueError, "REPLICATE_API_TOKEN"
+        ):
+            self.run_job()
+        self.api.submit.assert_not_called()
+        with patch.dict(os.environ, {"REPLICATE_API_TOKEN": "shared-key"}):
+            self.run_job()
+            sent, token = self.api.submit.call_args.args
+            self.assertEqual(token, "shared-key")
+            params = sent["body"]["input"]
+            self.assertEqual(params["image"], transport.DATA + base64.b64encode(self.png).decode())
+            self.assertEqual(params["last_frame_image"], "https://example.com/B.png")
+            self.assertTrue(params["generate_audio"])
+            transport.path(self.root, self.ref).unlink()
+            self.run_job(resume=True)
+        self.api.submit.assert_called_once()
+        self.assertFalse((self.root / ".pooo").exists())
+
+    def test_replicate_http_recovery_download_without_second_post(self):
+        import io
+        from tools import video_provider
+
+        quote = video.quote(self.root, transport.REPLICATE, "0.18", "USD", "test", ["job_01"])
+        approval = dict(quote_sha256=quote["sha256"], currency="USD", max_cost="1.80",
+                        references=quote["references"])
+        with (patch.dict(os.environ, {"REPLICATE_API_TOKEN": "shared-test"}),
+              patch.object(video_provider, "build_opener") as opener,
+              patch.object(video, "probe", return_value={"width": 720, "height": 1280})):
+            http = opener.return_value.open
+            http.side_effect = [
+                io.BytesIO(b'{"id":"p1"}'),
+                io.BytesIO(b'{"id":"p1","status":"processing"}'),
+                io.BytesIO(b'{"id":"p1","status":"succeeded","output":"https://93.184.216.34/test.mp4"}'),
+                io.BytesIO(b"mock clip"),
+            ]
+            for resume, expected in [(False, "running"), (True, "downloaded")]:
+                result = video.run(self.root, quote, approval, video_provider, polls=1, resume=resume)
+                self.assertEqual(result["job_01"], expected)
+            requests = [c.args[0] for c in http.call_args_list]
+            self.assertEqual([r.get_method() for r in requests], ["POST", "GET", "GET", "GET"])
+            self.assertNotIn("Authorization", requests[-1].headers)
+
+    def test_replicate_reference_transport_order(self):
+        self.local_quote()
+        refs = ["https://example.com/B.png", self.ref]
+        job = dict(self.bundle["generation"]["jobs"][0], image_role="reference_image", reference_images=refs)
+        req = video.adapters.adapt_native(job, transport.REPLICATE)
+        params = transport.prepare(self.root, req, encode=True)["body"]["input"]
+        self.assertEqual(params["reference_images"], [refs[0], transport.DATA + base64.b64encode(self.png).decode()])
+        self.assertEqual(req["body"]["input"]["reference_images"], refs)
+        self.assertNotIn("image", params)
+
     def test_inline_only_at_submission_and_resume_without_png(self):
         self.local_quote()
         self.assertEqual(self.q["references"], [self.ref, "https://example.com/B.png"])

@@ -34,7 +34,7 @@ def models(kind):
     providers = {
         urlsplit(url).hostname: provider
         for provider, (_, url) in SERVICES.items()
-        if provider in ("ark", "minimax")
+        if provider in ("ark", "minimax", "replicate")
     }
     return {p["id"]: providers.get(urlsplit(p["protocol"]["url"]).hostname) for p in profiles}
 
@@ -236,15 +236,15 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def verify(kind):
-    provider = models(kind).get(preferred(kind))
+def verify(kind, model=None):
+    provider = models(kind).get(model if model is not None else preferred(kind))
     if not provider:
         raise ValueError("Select a model first")
     name, url = SERVICES[provider]
     key = credential(name)
     if not key:
         raise ValueError(f"Configure {name} before verification")
-    request = Request(url, headers={"Authorization": f"Bearer {key}"})
+    request = Request(url, headers={"Authorization": f"Bearer {key}", "User-Agent": "Pooo/1"})
     try:
         with build_opener(NoRedirect()).open(request, timeout=15) as response:
             data = json.load(response)
@@ -271,6 +271,8 @@ def main():
             cmd.add_argument("kind", choices=KINDS)
         if action == "select":
             cmd.add_argument("model")
+        elif action == "verify":
+            cmd.add_argument("--model", help="Verify this model's provider without saving a preference")
     args = parser.parse_args()
     try:
         if args.command == "init":
@@ -279,7 +281,7 @@ def main():
             select(args.kind, args.model)
         result = status()
         if args.command == "verify":
-            result["verification"] = verify(args.kind)
+            result["verification"] = verify(args.kind, args.model)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Configuration blocked: {exc}\n")

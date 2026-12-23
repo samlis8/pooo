@@ -159,15 +159,16 @@ python3 install.py
 > **版本提示**　如果解压后没有 `tools/pooo_config.py`（例如 v0.1.0），请按[密钥对照表](#模型和密钥)设置助手可读取的环境变量。下方自动创建配置文件的步骤适用于包含该工具的版本。
 
 ```text
-参考图用 Replicate 的 Qwen Image 3.0 Pro，视频用 MiniMax H3。帮我保存偏好并检查配置，先不要生成。
+这次参考图用 Replicate 的 Qwen Image 3.0 Pro，视频用同一平台的 Seedance 2.0。
+帮我检查配置，不保存模型偏好，先不要上传或生成。
 ```
 
-1. **选模型。** 如果没有指定图片模型，也没有保存过偏好，纯文字生图或只用一张输入图时，Pooo 会优先推荐 [Replicate 的 Qwen Image 3.0 Pro](https://replicate.com/alibaba/qwen-image-3-pro)。你可以选其他模型，也可以只为某张图换模型。需要同时参考多张图时，助手会请你选择 Seedream 4.5 等支持多图的模型。视频模型单独选择。
-2. **填密钥。** Pooo 首次配置时会自动创建用户主目录下的 `~/.pooo/`，不需要手动建文件夹。助手会给出本地 `.env` 文件链接。打开它，在对应的等号右侧填入 API Key，其他行可以留空。请勿把密钥发到聊天里。
+1. **选模型。** 如果没有指定图片模型，也没有保存过偏好，纯文字生图或只用一张输入图时，Pooo 会优先推荐 [Replicate 的 Qwen Image 3.0 Pro](https://replicate.com/alibaba/qwen-image-3-pro)。你可以选其他模型，也可以只为某张图换模型。需要同时参考多张图时，助手会请你选择 Seedream 4.5 等支持多图的模型。视频可选 [Replicate 的 Seedance 2.0](https://replicate.com/bytedance/seedance-2.0)、火山方舟的 Seedance 2.0 或 MiniMax H3。选 Seedance 时请同时说明服务商。
+2. **填密钥。** Pooo 首次配置时会自动创建用户主目录下的 `~/.pooo/`，不需要手动建文件夹。助手会给出本地 `.env` 文件链接。打开它，在对应的等号右侧填入 API Key，其他行可以留空。按上面的示例，只需填写一次 `REPLICATE_API_TOKEN`，图片和视频共用。请勿把密钥发到聊天里。
 3. **保存后回复「已配置」。** 助手会检查是否已填写。若要验证服务商是否接受密钥，可以说「只验证图片服务鉴权，不要出图」。验证会联网读取账户、模型列表或任务列表，不创建生成任务。
 4. **看报价再决定。** 选好模型、填好密钥都不会自动扣费。确认本批素材、任务和预算后才会提交。结果出来后再选用满意的图片和片段。
 
-偏好保存在 `config.json`，密钥保存在同目录的本地明文文件 `.env`，请勿分享。更新或重新下载 Pooo 时可以继续使用。要临时更换模型，可以说「这次人物用 Nano Banana，场景沿用原模型，不改默认偏好」。换模型后需要重新估价和授权，已提交的任务仍向原服务商查询。
+默认只为本次任务选模型。明确要求保存时，模型偏好写入 `config.json`。密钥保存在同目录的本地明文文件 `.env`，请勿分享。更新或重新下载 Pooo 时可以继续使用。要临时更换模型，可以说「这次人物用 Nano Banana，场景沿用原模型，不改默认偏好」。换模型后需要重新估价和授权，已提交的任务仍向原服务商查询。
 
 ### 怎样把参考图用到视频里
 
@@ -276,13 +277,13 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 
 ### 模型和密钥
 
-只填你要用的服务。同一服务商的图片模型可以共用密钥。已有同名非空环境变量时优先使用它，修改本地文件后仍未生效可先检查密钥来源。
+只填你要用的服务。Replicate 的图片与视频模型共用一个密钥。已有同名非空环境变量时优先使用它，修改本地文件后仍未生效可先检查密钥来源。
 
 | 服务 | 环境变量 | 用途 |
 | --- | --- | --- |
 | MiniMax 国际站 | `MINIMAX_API_KEY` | MiniMax H3 视频 |
 | 火山方舟（北京） | `ARK_API_KEY` | Seedance 视频 |
-| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro、Seedream 4.5、Nano Banana、Qwen Image 2 / 2 Pro 参考图 |
+| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro、Seedream 4.5、Nano Banana、Qwen Image 2 / 2 Pro 参考图，以及 Seedance 2.0 视频 |
 | [阿里云百炼，北京地域](https://help.aliyun.com/zh/model-studio/get-api-key) | `DASHSCOPE_API_KEY` | Qwen-Image 2.1 Turbo / Pro |
 
 模型列表取决于已安装的服务接口。自定义服务商需要先完成接口适配和验证。没有合适的模型时仍可导出提示词自行生成。
@@ -302,17 +303,17 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 <details>
 <summary><strong>手动管理个人模型配置</strong></summary>
 
-在项目根目录运行。以下命令不联网。`status` 只显示偏好、文件位置与密钥来源，`select` 自动补齐缺失的配置文件。
+在项目根目录运行。以下命令不联网。`status` 只显示偏好、文件位置与密钥来源，`init` 补齐空模板，最后一行用示例离线预览请求。若要保存长期偏好，可另行运行 `python3 tools/pooo_config.py select video replicate-seedance-2.0`。
 
 ```bash
 python3 tools/pooo_config.py status
-python3 tools/pooo_config.py select image qwen-image-3-pro
-python3 tools/pooo_config.py select video minimax-h3
+python3 tools/pooo_config.py init
+python3 tools/adapters.py examples/lantern-flf.json --model replicate-seedance-2.0 --job job_01
 ```
 
-图片也可选 `seedream-4.5`、`nano-banana`、`qwen-image-2`、`qwen-image-2-pro`、`qwen-image-2.1-turbo` 或 `qwen-image-2.1-pro`。百炼按人民币报价，Replicate 按美元报价，跨币种需分批确认。视频也可选 `seedance`。单独运行 `python3 tools/pooo_config.py init` 可创建空模板。macOS 和 Linux 使用目录权限 0700、文件权限 0600。Windows 使用当前用户主目录下的 `.pooo` 文件夹。
+图片也可选 `seedream-4.5`、`nano-banana`、`qwen-image-2`、`qwen-image-2-pro`、`qwen-image-2.1-turbo` 或 `qwen-image-2.1-pro`。百炼按人民币报价，Replicate 按美元报价，跨币种需分批确认。视频可选 `replicate-seedance-2.0`（Replicate，美元）、`seedance`（火山方舟）或 `minimax-h3`（MiniMax）。单独运行 `python3 tools/pooo_config.py init` 可创建空模板。macOS 和 Linux 使用目录权限 0700、文件权限 0600。Windows 使用当前用户主目录下的 `.pooo` 文件夹。
 
-需要联网验证时运行 `python3 tools/pooo_config.py verify image` 或 `python3 tools/pooo_config.py verify video`。鉴权通过只说明该只读接口可访问，模型权限和生成质量仍需实际验证。详见[模型选择与密钥配置](skills/model-setup.md)。
+未保存偏好时，可以用 `python3 tools/pooo_config.py verify video --model replicate-seedance-2.0` 联网验证 Replicate 账户。已有偏好时运行 `python3 tools/pooo_config.py verify image` 或 `python3 tools/pooo_config.py verify video`。鉴权通过只说明该只读接口可访问，模型权限和生成质量仍需实际验证。详见[模型选择与密钥配置](skills/model-setup.md)。
 
 </details>
 
@@ -327,7 +328,7 @@ python3 tools/adapters.py examples/threshing-novel.json --job segment_01
 python3 -m unittest discover -s tests
 ```
 
-预览单个模型可追加 `--model minimax-h3` 或 `--model seedance`。示例用于理解数据结构和分段，首尾帧示例里的图片地址是占位符。正式交付使用下方的阶段检查程序。
+预览 Replicate 视频请追加 `--model replicate-seedance-2.0`。不加参数时仍预览 MiniMax H3 和火山方舟。示例用于理解数据结构和分段，首尾帧示例里的图片地址是占位符。正式交付使用下方的阶段检查程序。
 
 </details>
 

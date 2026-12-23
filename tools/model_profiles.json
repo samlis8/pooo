@@ -68,6 +68,34 @@
           "description": "Seedance-2.0 request uses content, resolution, ratio and duration; generate_audio=true produces synchronized audio."
         }
       ]
+    },
+    {
+      "id": "replicate-seedance-2.0",
+      "native_audio": true,
+      "multi_shot": null,
+      "duration_seconds": {"min": 4, "max": 15, "integer": true},
+      "aspect_ratios": ["16:9", "9:16", "1:1", "4:3"],
+      "modes": ["text_to_video", "image_to_video"],
+      "image_roles": {
+        "first_frame": {"min": 1, "max": 1, "content_roles": ["first_frame"]},
+        "first_last_frame": {"min": 2, "max": 2, "content_roles": ["first_frame", "last_frame"]},
+        "reference_image": {"min": 1, "max": 9, "content_roles": ["reference_image"]}
+      },
+      "prompt": {"max_characters": 4000},
+      "protocol": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/models/bytedance/seedance-2.0/predictions",
+        "content_type": "application/json",
+        "auth_env": "REPLICATE_API_TOKEN",
+        "query_url_template": "https://api.replicate.com/v1/predictions/{task_id}",
+        "body": {"resolution": "720p"},
+        "fields": {"duration": "duration", "ratio": "aspect_ratio"},
+        "native_audio_parameter": {"name": "generate_audio", "value": true}
+      },
+      "official_sources": [
+        {"url": "https://replicate.com/bytedance/seedance-2.0/api/schema"},
+        {"url": "https://replicate.com/docs/reference/http"}
+      ]
     }
   ]
 }

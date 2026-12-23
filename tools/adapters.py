@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -49,7 +50,7 @@ def image_inputs(job, profile):
         raise ValueError("image role count does not match reference images")
     for image in images:
         if transport.local(image):
-            if profile["id"] != "seedance":
+            if profile["id"] not in transport.INLINE_MODELS:
                 raise ValueError("local PNG requires Seedance or separately approved HTTPS hosting")
             continue
         parsed = urlsplit(image)
@@ -70,6 +71,20 @@ def _check_capability(profile, capability, required):
     return []
 
 
+def provider_prompt(job, model):
+    prompt = job["prompt"]
+    if model != transport.REPLICATE:
+        return prompt
+    visual, marker, audio = prompt.partition(NATIVE_AUDIO_MARKER)
+    if job.get("image_role") == "reference_image":
+        visual = re.sub(r"(?<!\w)图([1-9])(?![0-9])", r"[Image\1]", visual)
+        if any(not 1 <= int(i) <= len(job["reference_images"])
+               for i in re.findall(r"\[Image(\d+)\]", visual)):
+            raise ValueError("unknown Replicate image index")
+    audio = re.sub(r'：「(.*)」$', r'："\1"', audio, flags=re.MULTILINE)
+    return visual + marker + audio
+
+
 def _adapt(job, model, native_audio=False):
     profiles = load_model_profiles()
     if model not in profiles:
@@ -87,6 +102,7 @@ def _adapt(job, model, native_audio=False):
     prompt = job["prompt"]
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be non-empty")
+    prompt = provider_prompt(job, model)
     max_characters = profile.get("prompt", {}).get("max_characters")
     if max_characters and len(prompt) > max_characters:
         raise ValueError(f"{model} prompt exceeds {max_characters} characters")
@@ -101,7 +117,16 @@ def _adapt(job, model, native_audio=False):
     protocol = profile["protocol"]
     fields = protocol["fields"]
     body = dict(protocol["body"])
-    body[fields["content"]] = content
+    if model == transport.REPLICATE:
+        body["prompt"] = prompt
+        if images and images[0][1] == "reference_image":
+            body["reference_images"] = [url for url, _ in images]
+        elif images:
+            body["image"] = images[0][0]
+            if len(images) == 2:
+                body["last_frame_image"] = images[1][0]
+    else:
+        body[fields["content"]] = content
     body[fields["duration"]] = int(duration) if limits.get("integer") else duration
     body[fields["ratio"]] = ratio
     if images and images[0][1] == "first_frame" and protocol.get("ratio_when_first_frame"):
@@ -115,6 +140,8 @@ def _adapt(job, model, native_audio=False):
             warnings.append(f"WARNING: {model} native audio parameter is unknown; no audio field was guessed.")
     elif native_audio:
         warnings.append(f"WARNING: {model} native audio parameter is unknown; no audio field was guessed.")
+    if model == transport.REPLICATE:
+        body = {"input": body}
     return {"job_id": job["id"], "provider": model, "method": protocol["method"],
             "url": protocol["url"], "content_type": protocol["content_type"],
             "auth_env": protocol["auth_env"], "body": body,
@@ -136,7 +163,7 @@ def main():
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--job", help="Preview only this job ID")
     parser.add_argument("--model", choices=MODEL_IDS, action="append",
-                        help="Provider to preview; defaults to both")
+                        help="Provider to preview; defaults to MiniMax and Ark")
     args = parser.parse_args()
     try:
         bundle = json.loads(args.bundle.read_text())

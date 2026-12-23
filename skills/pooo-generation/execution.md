@@ -6,7 +6,7 @@ For new submissions check the approved asset-plan.json against the selected jobs
 
 ## Direct transfer
 
-For Seedance use the [reviewed local selection](../pooo-assets/manifest.md). Previews and quotes contain digest IDs, never inline bytes. Show the matching files in binding order. Keep `references/` beside the generation JSON. The [Ark API](https://console.volcengine.com/ark/region%3Acn-beijing/docs/create-video-generation-task-api) allows up to nine ordinary references, 300–6000 px per dimension, aspect ratio 0.4–2.5, under 30 MB per image and at most 64 MB per request. Fix invalid dimensions before proceeding. Reduce large images with fresh review or propose hosting if only the inline request is too large.
+For Seedance use the [reviewed local selection](../pooo-assets/manifest.md). Previews and quotes contain digest IDs, never inline bytes. Show the matching files in binding order. Keep `references/` beside the generation JSON. For [Replicate Seedance 2.0](https://replicate.com/bytedance/seedance-2.0), use 720p, 4–15 whole seconds, native audio and a prompt up to 4,000 characters. Use either 1–9 ordered reference images or a first frame with optional last frame. [Replicate recommends](https://replicate.com/docs/topics/predictions/input-files) data URIs for files under 1 MB. For large images discuss resizing or authorized HTTPS hosting. The [Ark API](https://console.volcengine.com/ark/region%3Acn-beijing/docs/create-video-generation-task-api) allows up to nine ordinary references, 300–6000 px per dimension, aspect ratio 0.4–2.5, under 30 MB per image and at most 64 MB per request. Fix invalid dimensions before proceeding. Reduce large images with fresh review or propose hosting if only the inline request is too large.
 
 ## Temporary hosting
 
@@ -23,14 +23,14 @@ Use the original reviewed direction. Rebind the verified URLs, deliver a fresh g
 
 ## Quote before spending
 
-1. Follow [shared model setup](../model-setup.md) to choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. Use environment variables or the private user file. Never put credentials in prompts, logs or production files. Disclose the prompts, reference IDs and transport. Seedance accepts local PNGs or verified HTTPS links. Other current adapters require HTTPS. The provider receives the selected images or their links. Never upload or host media implicitly.
-2. Verify current account, region, resolution, audio, ratio, input type and billing terms. Consult the [MiniMax API](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) or [Ark guide](https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=zh). Use a current effective per-output-second estimate with a dated basis for this exact configuration. For token pricing derive it from the applicable usage estimate, rounding up, or use an estimate supplied by the user. Separate batches with different rates. If unavailable, keep the request preview and ask for the missing rate. Do not invent prices or promise a provider-side cap.
+1. Follow [shared model setup](../model-setup.md) to choose one provider with the user. For minimax-h3 use MINIMAX_API_KEY for api.minimax.io. For seedance use ARK_API_KEY for Beijing Ark. For replicate-seedance-2.0 use REPLICATE_API_TOKEN, shared with image models. Use environment variables or the private user file. Never put credentials in prompts, logs or production files. Disclose the prompts, reference IDs and transport. Seedance accepts local PNGs or verified HTTPS links. Other current adapters require HTTPS. The provider receives the selected images or their links. Never upload or host media implicitly.
+2. Verify current account, region, resolution, audio, ratio, input type and billing terms. For Replicate check [the current rate](https://replicate.com/bytedance/seedance-2.0) in USD per output second for 720p without video input (`non_video_in`). A reference image is not video input. For other providers consult the [MiniMax API](https://platform.minimax.io/docs/api-reference/video-generation-v2-create.md) or [Ark guide](https://docs.volcengine.com/docs/ark/video-generation-tutorial?lang=zh). Use a current effective per-output-second estimate with a dated basis for this exact configuration. For token pricing derive it from the applicable usage estimate, rounding up, or use an estimate supplied by the user. Separate batches with different rates. If unavailable, keep the request preview and ask for the missing rate. Do not invent prices or promise a provider-side cap.
 3. Offer one representative trial first. Select jobs by generation job ID, never assume one shot per job. This release blocks unverified multi-shot models. A first frame can determine the output ratio, so check it against the edit. Inspect all warnings, reference URLs, dialogue and asset continuity before proposing submission.
 
 Run from the project root, replacing uppercase placeholders. Repeat --job to select jobs. Omitting it includes every job. Choose a new quote file outside GEN. Authorization is bound to the original GEN path for new submissions. Keep GEN and its video-runs directory together across sessions. After moving them only resume existing tasks.
 
 ```sh
-python3 tools/video_execute.py quote GEN QUOTE.json --model seedance --job J01 --currency CNY --rate RATE --basis "SOURCE AND DATE"
+python3 tools/video_execute.py quote GEN QUOTE.json --model replicate-seedance-2.0 --job J01 --currency USD --rate RATE --basis "SOURCE AND DATE"
 ```
 
 Show model, job IDs, take, prompts, duration, resolution, warnings, references, unit rate, currency, estimate per job and total. The budget check applies to estimated costs for this batch only. Stop for explicit approval of these jobs, references and maximum estimated cost. If a hard billing ceiling is required, verify provider-side controls first. A key or previous approval grants no new spending authority.
@@ -38,7 +38,7 @@ Show model, job IDs, take, prompts, duration, resolution, warnings, references, 
 Only after approval, write a new local approval file with the exact sha256 and references array from the quote plus the approved currency and ceiling as decimal strings. Keep it outside the generation directory.
 
 ```json
-{"quote_sha256":"APPROVED_DIGEST","references":[],"currency":"CNY","max_cost":"APPROVED_LIMIT"}
+{"quote_sha256":"APPROVED_DIGEST","references":[],"currency":"USD","max_cost":"APPROVED_LIMIT"}
 ```
 
 ## Submit, recover and retake

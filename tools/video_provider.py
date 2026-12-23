@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import os
+import re
 import socket
 from http.client import HTTPException
 from pathlib import Path
@@ -10,11 +11,21 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+if __package__:
+    from .reference_transport import REPLICATE
+else:
+    from reference_transport import REPLICATE
+
 TIMEOUT_SECONDS = 30
 MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 _PROVIDERS = {
+    REPLICATE: {"host": "api.replicate.com", "task_key": "id"},
     "minimax-h3": {"host": "api.minimax.io", "task_key": "task_id"},
     "seedance": {"host": "ark.cn-beijing.volces.com", "task_key": "id"},
+}
+_REPLICATE_STATUSES = {
+    "starting": "queued", "processing": "running", "succeeded": "succeeded",
+    "failed": "failed", "canceled": "cancelled", "aborted": "expired",
 }
 _STATUSES = {"queued", "running", "succeeded", "failed", "cancelled", "expired"}
 
@@ -38,6 +49,11 @@ def _provider(request):
     provider = _PROVIDERS.get(request.get("provider"))
     if provider is None or request.get("method") != "POST":
         raise VideoProviderError("unsupported video provider")
+    if provider is _PROVIDERS[REPLICATE] and (
+        request.get("url") != "https://api.replicate.com/v1/models/bytedance/seedance-2.0/predictions"
+        or request.get("query_url_template") != "https://api.replicate.com/v1/predictions/{task_id}"
+    ):
+        raise VideoProviderError("invalid Replicate endpoint")
     parsed = urlsplit(str(request.get("url", "")))
     if (parsed.scheme, parsed.hostname, parsed.username, parsed.password) != (
         "https",
@@ -54,7 +70,7 @@ def _provider(request):
 def _request(url, token, body=None):
     if not isinstance(token, str) or not token:
         raise VideoProviderError("video provider token is required")
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Authorization": f"Bearer {token}", "User-Agent": "Pooo/1"}
     data = None
     if body is not None:
         headers["Content-Type"] = "application/json"
@@ -67,7 +83,7 @@ def _read_json(request):
         with build_opener(_RejectRedirect()).open(request, timeout=TIMEOUT_SECONDS) as response:
             value = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
-        if request.get_method() == "POST" and exc.code in (400, 401, 403, 404, 413, 415, 422, 429):
+        if request.get_method() == "POST" and exc.code in (400, 401, 402, 403, 404, 413, 415, 422, 429):
             raise SubmissionRejected(f"video submission rejected: HTTP {exc.code}") from None
         raise VideoProviderError(f"video provider request failed: HTTP {exc.code}") from None
     except (OSError, HTTPException, ValueError):
@@ -97,6 +113,8 @@ def submit(request, token):
 def _query_url(request, task_id, provider):
     if not isinstance(task_id, str) or not task_id or any(character.isspace() for character in task_id):
         raise VideoProviderError("invalid video task ID")
+    if provider is _PROVIDERS[REPLICATE] and not re.fullmatch(r"[A-Za-z0-9_-]+", task_id):
+        raise VideoProviderError("invalid Replicate prediction ID")
     template = request.get("query_url_template")
     if not isinstance(template, str) or template.count("{task_id}") != 1:
         raise VideoProviderError("invalid video provider query endpoint")
@@ -120,6 +138,10 @@ def query(request, token, task_id):
     if not isinstance(remote_task_id, str) or remote_task_id != task_id:
         raise VideoProviderError("video provider returned a different task")
     status = task.get("status")
+    if provider is _PROVIDERS[REPLICATE]:
+        if task.get("model", "bytedance/seedance-2.0") != "bytedance/seedance-2.0":
+            raise VideoProviderError("Replicate prediction belongs to another model")
+        status = _REPLICATE_STATUSES.get(status) if isinstance(status, str) else None
     if not isinstance(status, str) or status not in _STATUSES:
         raise VideoProviderError("video provider returned an invalid task status")
     if status != "succeeded":
@@ -128,6 +150,8 @@ def query(request, token, task_id):
     url = content.get("url") if provider is _PROVIDERS["minimax-h3"] and isinstance(content, dict) else None
     if provider is _PROVIDERS["seedance"] and isinstance(content, dict):
         url = content.get("video_url")
+    if provider is _PROVIDERS[REPLICATE]:
+        url = task.get("output")
     if not isinstance(url, str) or not url:
         raise VideoProviderError("video provider returned no video URL")
     _safe_download_url(url)

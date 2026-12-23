@@ -154,9 +154,9 @@ class NativeTests(unittest.TestCase):
                 dest = draft if key == 'generation' else src
                 (dest/(key+'.json')).write_text(json.dumps(data))
             (src/'editorial-timeline.json').write_text(json.dumps(self.timeline))
-            def run(dest):
+            def run(dest, *options):
                 return subprocess.run([sys.executable,'-B', ROOT/'tools/deliver.py','generation',draft,
-                                       root/dest,'--locked',src,'--preview','--assets','preview'],text=True,capture_output=True)
+                                       root/dest,'--locked',src,'--preview','--assets','preview',*options],text=True,capture_output=True)
             result = run('blocked')
             self.assertEqual(result.returncode,1)
             self.assertIn('native-plan',result.stdout)
@@ -176,6 +176,15 @@ class NativeTests(unittest.TestCase):
                     self.assertIn('1–3秒画内',prompt)
                     self.assertEqual(prompt.count(self.line['text']),1)
                 self.assertIs(r['body']['generate_audio'], True)
+            rep = run('replicate', '--model', 'replicate-seedance-2.0')
+            self.assertEqual(rep.returncode, 0, rep.stdout + rep.stderr)
+            previews = json.loads((root/'replicate/preview.json').read_text())['requests']
+            params = previews[1]['body']['input']
+            self.assertTrue(params['generate_audio'])
+            self.assertEqual(params['prompt'].count('"真的是你吗？"'), 1)
+            self.assertNotIn('reference_images', params)
+            self.assertEqual([params['image'], params['last_frame_image']],
+                             self.bundle['generation']['jobs'][1]['reference_images'])
             bundle = json.loads((root/'ok/output.json').read_text())
             job = bundle['generation']['jobs'][1]
             original = job['prompt']

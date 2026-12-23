@@ -157,12 +157,17 @@ def check(data, locked, args, plan, repair=False):
         require(models, 'no model selected for offline preview')
         requests = [adapters.adapt(job, model) for job in gen['jobs'] for model in models]
         if native:
-            prompts = {job['id']: job['prompt'] for job in gen['jobs']}
+            jobs = {job['id']: job for job in gen['jobs']}
             profiles = adapters.load_model_profiles()
             for request in requests:
-                content = profiles[request["provider"]]["protocol"]["fields"]["content"]
-                texts = [part['text'] for part in request['body'][content] if part['type'] == 'text']
-                require(texts == [prompts[request['job_id']]], 'adapter changed native prompt')
+                model = request['provider']
+                if model == transport.REPLICATE:
+                    texts = [request['body']['input']['prompt']]
+                else:
+                    content = profiles[model]["protocol"]["fields"]["content"]
+                    texts = [part['text'] for part in request['body'][content] if part['type'] == 'text']
+                require(texts == [adapters.provider_prompt(jobs[request['job_id']], model)],
+                        'adapter changed native prompt')
         derived('preview', dict(requests=requests, errors=[]))
 
 
