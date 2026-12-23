@@ -33,7 +33,7 @@ class InstallTests(unittest.TestCase):
         return result.stdout + result.stderr
 
     def test_replicate_first_use_without_preferences(self):
-        for key in ("REPLICATE_API_TOKEN", "DASHSCOPE_API_KEY", "ARK_API_KEY", "MINIMAX_API_KEY"):
+        for key in ("REPLICATE_API_TOKEN", "ARK_API_KEY", "MINIMAX_API_KEY"):
             self.env.pop(key, None)
         self.install()
 

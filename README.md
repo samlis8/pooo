@@ -165,7 +165,7 @@ python3 install.py
 
 1. **选模型。** 如果没有指定图片模型，也没有保存过偏好，纯文字生图或只用一张输入图时，Pooo 会优先推荐 [Replicate 的 Qwen Image 3.0 Pro](https://replicate.com/alibaba/qwen-image-3-pro)。你可以选其他模型，也可以只为某张图换模型。需要同时参考多张图时，助手会请你选择 Seedream 4.5 等支持多图的模型。视频可选 [Replicate 的 Seedance 2.0](https://replicate.com/bytedance/seedance-2.0)、火山方舟的 Seedance 2.0 或 MiniMax H3。选 Seedance 时请同时说明服务商。
 2. **填密钥。** Pooo 首次配置时会自动创建用户主目录下的 `~/.pooo/`，不需要手动建文件夹。助手会给出本地 `.env` 文件链接。打开它，在对应的等号右侧填入 API Key，其他行可以留空。按上面的示例，只需填写一次 `REPLICATE_API_TOKEN`，图片和视频共用。请勿把密钥发到聊天里。
-3. **保存后回复「已配置」。** 助手会检查是否已填写。若要验证服务商是否接受密钥，可以说「只验证图片服务鉴权，不要出图」。验证会联网读取账户、模型列表或任务列表，不创建生成任务。
+3. **保存后回复「已配置」。** 助手会检查是否已填写。若要验证服务商是否接受密钥，可以说「只验证图片服务鉴权，不要出图」。验证会联网读取账户或任务列表，不创建生成任务。
 4. **看报价再决定。** 选好模型、填好密钥都不会自动扣费。确认本批素材、任务和预算后才会提交。结果出来后再选用满意的图片和片段。
 
 默认只为本次任务选模型。明确要求保存时，模型偏好写入 `config.json`。密钥保存在同目录的本地明文文件 `.env`，请勿分享。更新或重新下载 Pooo 时可以继续使用。要临时更换模型，可以说「这次人物用 Nano Banana，场景沿用原模型，不改默认偏好」。换模型后需要重新估价和授权，已提交的任务仍向原服务商查询。
@@ -284,7 +284,6 @@ J02 的表演不理想。沿用原提示词，只给 J02 的第二次拍摄报�
 | MiniMax 国际站 | `MINIMAX_API_KEY` | MiniMax H3 视频 |
 | 火山方舟（北京） | `ARK_API_KEY` | Seedance 视频 |
 | [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro、Seedream 4.5、Nano Banana、Qwen Image 2 / 2 Pro 参考图，以及 Seedance 2.0 视频 |
-| [阿里云百炼，北京地域](https://help.aliyun.com/zh/model-studio/get-api-key) | `DASHSCOPE_API_KEY` | Qwen-Image 2.1 Turbo / Pro |
 
 模型列表取决于已安装的服务接口。自定义服务商需要先完成接口适配和验证。没有合适的模型时仍可导出提示词自行生成。
 
@@ -311,7 +310,7 @@ python3 tools/pooo_config.py init
 python3 tools/adapters.py examples/lantern-flf.json --model replicate-seedance-2.0 --job job_01
 ```
 
-图片也可选 `seedream-4.5`、`nano-banana`、`qwen-image-2`、`qwen-image-2-pro`、`qwen-image-2.1-turbo` 或 `qwen-image-2.1-pro`。百炼按人民币报价，Replicate 按美元报价，跨币种需分批确认。视频可选 `replicate-seedance-2.0`（Replicate，美元）、`seedance`（火山方舟）或 `minimax-h3`（MiniMax）。单独运行 `python3 tools/pooo_config.py init` 可创建空模板。macOS 和 Linux 使用目录权限 0700、文件权限 0600。Windows 使用当前用户主目录下的 `.pooo` 文件夹。
+图片可选 `qwen-image-3-pro`、`seedream-4.5`、`nano-banana`、`qwen-image-2` 或 `qwen-image-2-pro`。参考图由 Replicate 提供，按美元报价。视频可选 `replicate-seedance-2.0`（Replicate，美元）、`seedance`（火山方舟）或 `minimax-h3`（MiniMax）。单独运行 `python3 tools/pooo_config.py init` 可创建空模板。macOS 和 Linux 使用目录权限 0700、文件权限 0600。Windows 使用当前用户主目录下的 `.pooo` 文件夹。
 
 未保存偏好时，可以用 `python3 tools/pooo_config.py verify video --model replicate-seedance-2.0` 联网验证 Replicate 账户。已有偏好时运行 `python3 tools/pooo_config.py verify image` 或 `python3 tools/pooo_config.py verify video`。鉴权通过只说明该只读接口可访问，模型权限和生成质量仍需实际验证。详见[模型选择与密钥配置](skills/model-setup.md)。
 

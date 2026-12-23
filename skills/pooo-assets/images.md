@@ -39,9 +39,9 @@ Record the approved quote digest from preview, selected jobs, spending ceiling i
 {"quote_sha256":"<digest>","jobs":["guide"],"max_usd":"0.04","approved_refs":[]}
 ```
 
-Use separate quotes for CNY and USD. For `qwen-image-2.1-turbo` and `qwen-image-2.1-pro` use `total_cny` and approve with `max_cny`. Replicate uses `total_usd` and `max_usd`. Its `qwen-image-3-pro`, `qwen-image-2` and `qwen-image-2-pro` accept at most one reference. Keep the chosen provider and model version explicit when comparing quotes.
+Replicate uses `total_usd` and `max_usd`. Its `qwen-image-3-pro`, `qwen-image-2` and `qwen-image-2-pro` accept at most one reference. Keep the chosen provider and model version explicit when comparing quotes.
 
-Read DASHSCOPE_API_KEY (Beijing) or REPLICATE_API_TOKEN through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
+Read `REPLICATE_API_TOKEN` through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
 
 ```sh
 python3 -B tools/asset_images.py execute PACKAGE NEW_QUOTE APPROVAL.json

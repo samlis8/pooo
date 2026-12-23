@@ -66,7 +66,6 @@ def estimate(package, recipe, copies=None):
     if recipe.get('use_saved_model'):
         require(recipe['profile']==preferred('image'), 'image model changed, request a new estimate')
     jobs, seen, total = [], set(), Decimal(0)
-    currency = 'usd'
     for spec in recipe['images']:
         key = spec['id']
         item = items[key]
@@ -78,10 +77,7 @@ def estimate(package, recipe, copies=None):
         model = spec.get('profile', recipe.get('profile'))
         require(model in profiles, 'select a supported image model')
         profile = profiles[model]
-        unit = 'cny' if profile['protocol']=='dashscope' else 'usd'
-        require(not jobs or currency==unit, 'use separate quotes for CNY and USD')
-        currency = unit
-        price = Decimal(profile['price_'+currency])
+        price = Decimal(profile['price_usd'])
         require(price.is_finite() and price > 0, 'unpriced model')
         ratio = spec.get('ratio', recipe['ratio'])
         refs = spec.get('refs', [])
@@ -102,7 +98,7 @@ def estimate(package, recipe, copies=None):
         body = provider.build_input(profile,prompt,ratio,['asset:'+ref for ref in refs])
         jobs.append(dict(id=key, title=item['title'], target=item['target'], usage=item['usage'],
                          kind=kind, warnings=warnings, prompt=prompt, ratio=ratio, profile=profile['id'], refs=refs,
-                         pending=pending, input_preview=body, **{currency:str(price)}))
+                         pending=pending, input_preview=body, usd=str(price)))
         seen.add(key)
         total += price
     inputs = {}
@@ -114,7 +110,7 @@ def estimate(package, recipe, copies=None):
             copies[key] = data
     used = {job['profile']:profiles[job['profile']] for job in jobs}
     return dict(status='preview', title=manifest['title'], manifest_sha256=sha,
-                recipe=recipe, inputs=inputs, profiles=used, jobs=jobs, **{'total_'+currency:str(total)},
+                recipe=recipe, inputs=inputs, profiles=used, jobs=jobs, total_usd=str(total),
                 available={k:v['title'] for k,v in items.items()
                            if v['status']=='candidate' and v['role'] in VISUAL},
                 excluded=[i['title'] for k,i in items.items() if i['status']=='missing' and k not in seen])
@@ -131,9 +127,8 @@ def preview(package, recipe, output):
         (output/q['inputs'][key]['file']).write_bytes(data)
     write(output/'quote.json',q)
     (output/'index.html').write_text(render(q), encoding='utf-8')
-    total = 'total_cny' if 'total_cny' in q else 'total_usd'
     return dict(status=q['status'], quote_sha256=digest(output/'quote.json'),
-                images=len(q['jobs']), **{total:q[total]})
+                images=len(q['jobs']), total_usd=q['total_usd'])
 
 
 def save_image(data, path):
@@ -153,10 +148,9 @@ def execute(package, folder, decision):
     jobs = [j for j in q['jobs'] if j['id'] in chosen]
     require(len(jobs)==len(chosen) and not any(j['pending'] for j in jobs),
             'unknown job or dependency needs a new reviewed asset package')
-    currency = 'cny' if 'total_cny' in q else 'usd'
-    require('max_'+currency in decision, 'approve budget in '+currency.upper())
-    cost = sum(Decimal(j[currency]) for j in jobs)
-    limit = Decimal(str(decision['max_'+currency]))
+    require('max_usd' in decision, 'approve budget in USD')
+    cost = sum(Decimal(j['usd']) for j in jobs)
+    limit = Decimal(str(decision['max_usd']))
     require(limit.is_finite() and cost <= limit, 'over approved budget')
     refs = {key for job in jobs for key in job['refs']}
     require(isinstance(decision['approved_refs'],list) and set(decision['approved_refs'])==refs,
@@ -183,7 +177,7 @@ def execute(package, folder, decision):
         item = items[key]
         paths = [folder/q['inputs'][k]['file'] for k in job['refs']]
         receipt = run/(key+'.attempt.json')
-        attempt = dict(status='submitting',id=key,profile=job['profile'],**{'estimate_'+currency:job[currency]})
+        attempt = dict(status='submitting',id=key,profile=job['profile'],estimate_usd=job['usd'])
         write(receipt,attempt)
 
         def submitted(prediction_id):
@@ -210,7 +204,7 @@ def execute(package, folder, decision):
               candidates=sum(i['status']=='candidate' for i in items.values()),
               missing=sum(i['status']=='missing' for i in items.values())))
         (results/'index.html').write_text(review(manifest),encoding='utf-8')
-    return dict(status='pending_review', images=len(jobs), **{'estimated_'+currency:str(cost)})
+    return dict(status='pending_review', images=len(jobs), estimated_usd=str(cost))
 
 
 def main():

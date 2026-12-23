@@ -74,24 +74,6 @@
         "ratio_field": "aspect_ratio",
         "fixed": {"enable_prompt_expansion": false}
       }
-    },
-    {
-      "id": "qwen-image-2.1-turbo",
-      "model": "qwen-image-2.1-turbo",
-      "protocol": "dashscope",
-      "price_cny": "0.10",
-      "source": "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference",
-      "max_references": 10,
-      "ratios": ["1:1", "3:2", "2:3", "4:3", "3:4", "4:5", "5:4", "16:9", "9:16"]
-    },
-    {
-      "id": "qwen-image-2.1-pro",
-      "model": "qwen-image-2.1-pro",
-      "protocol": "dashscope",
-      "price_cny": "0.25",
-      "source": "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference",
-      "max_references": 10,
-      "ratios": ["1:1", "3:2", "2:3", "4:3", "3:4", "4:5", "5:4", "16:9", "9:16"]
     }
   ]
 }

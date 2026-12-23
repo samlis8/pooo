@@ -31,11 +31,27 @@ class ConfigTests(unittest.TestCase):
             config.select("image", "seedance")
         self.assertFalse(self.root.exists())
 
+    def test_retired_image_provider_does_not_block_upgrade_or_select_a_replacement(self):
+        config.select("video", "seedance")
+        saved = config.preferences()
+        saved["image"] = {"provider": "retired", "model": "old-image"}
+        self.prefs.write_text(json.dumps(saved))
+        keys = "RETIRED_KEY=unused\nARK_API_KEY=video-test\n"
+        self.env.write_text(keys)
+        status = config.status()
+        self.assertIsNone(status["image"])
+        self.assertEqual(status["video"]["source"], "file")
+        self.assertNotIn("RETIRED_KEY", status["credentials"])
+        self.assertEqual(json.loads(self.prefs.read_text()), saved)
+        config.select("image", "qwen-image-3-pro")
+        self.assertEqual(config.preferred("video"), "seedance")
+        self.assertEqual(self.env.read_text(), keys)
+
     def test_first_use_and_switch(self):
         config.select("image", "nano-banana")
         self.assertEqual(
             set(self.env.read_text().splitlines()),
-            {"DASHSCOPE_API_KEY=", "REPLICATE_API_TOKEN=", "MINIMAX_API_KEY=", "ARK_API_KEY="},
+            {"REPLICATE_API_TOKEN=", "MINIMAX_API_KEY=", "ARK_API_KEY="},
         )
         if os.name == "posix":
             for p, mode in [(self.root, 0o700), (self.prefs, 0o600), (self.env, 0o600)]:
@@ -115,7 +131,6 @@ class ConfigTests(unittest.TestCase):
 
     def test_check_is_read_only_and_redacted(self):
         for kind, model, key, host, payload in [
-            ("image", "qwen-image-2.1-pro", "DASHSCOPE_API_KEY", "dashscope.aliyuncs.com", {"data": []}),
             ("image", "nano-banana", "REPLICATE_API_TOKEN", "api.replicate.com", {"username": "private"}),
             ("video", "seedance", "ARK_API_KEY", "ark.cn-beijing.volces.com", {"items": []}),
             ("video", "minimax-h3", "MINIMAX_API_KEY", "api.minimax.io", {"items": []}),

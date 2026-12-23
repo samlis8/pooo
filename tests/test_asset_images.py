@@ -50,46 +50,31 @@ class AssetImageTests(unittest.TestCase):
         return dict(quote_sha256=report['quote_sha256'],jobs=['guide','set'],
                     approved_refs=[],max_usd=str(2*self.price))
 
-    def test_qwen_currency_and_credential_boundaries(self):
-        self.recipe['profile']='qwen-image-2.1-turbo'
-        self.recipe['images'][1]['profile']='qwen-image-2.1-pro'
-        report=images.preview(self.assets,self.recipe,self.out)
-        self.assertEqual(report['total_cny'],'0.45')
-        self.assertNotIn('total_usd',report)
-        html=(self.out/'index.html').read_text()
-        self.assertIn('¥0.45',html)
-        self.assertNotIn('US$',html)
-        decision=dict(quote_sha256=report['quote_sha256'],jobs=['guide','set'],approved_refs=[])
-        for budget, error in [(dict(max_usd='9'),'CNY'),(dict(max_cny='0.34'),'budget'),
-                              (dict(max_cny='0.35'),'DASHSCOPE_API_KEY')]:
-            with patch.dict(os.environ,DASHSCOPE_API_KEY=''), self.assertRaisesRegex(ValueError,error):
-                images.execute(self.assets,self.out,dict(decision,**budget))
-        self.api.assert_not_called()
-        self.assertFalse((self.out/'run').exists())
-        with patch.dict(os.environ,DASHSCOPE_API_KEY='dummy',REPLICATE_API_TOKEN=''), \
-                patch.object(images,'save_image',side_effect=lambda data,path:path.write_bytes(data)):
-            result=images.execute(self.assets,self.out,dict(decision,max_cny='0.35'))
-        self.assertEqual(result['estimated_cny'],'0.35')
-        self.assertEqual(self.api.call_count,2)
-        self.assertEqual(read(self.out/'run/set.attempt.json')['estimate_cny'],'0.25')
-
-    def test_separate_currency_quotes(self):
-        self.recipe['images'][1]['profile']='qwen-image-2.1-pro'
-        with self.assertRaisesRegex(ValueError,'separate quotes'):
-            images.preview(self.assets,self.recipe,self.out)
-        self.assertFalse(self.out.exists())
-
     def test_offline_total_and_pending(self):
         self.approve()
         q = read(self.out/'quote.json')
         self.assertEqual(images.Decimal(q['total_usd']),3*self.price)
+        self.assertIn('US$'+q['total_usd'], (self.out/'index.html').read_text())
         self.assertEqual(q['jobs'][-1]['pending'],['guide','set'])
         self.assertEqual(q['excluded'],['speaker'])
         self.assertIn('胶片\n测试外部素材 guide',(self.out/'index.html').read_text())
         self.api.assert_not_called()
 
+    def test_removed_profile_invalidates_existing_quote_before_submission(self):
+        decision = self.approve()
+        catalog = read(images.PROFILES)
+        catalog['profiles'] = [p for p in catalog['profiles'] if p['id'] != self.recipe['profile']]
+        write(self.root/'models.json', catalog)
+        with patch.object(images, 'PROFILES', self.root/'models.json'), self.assertRaisesRegex(
+                ValueError, 'supported image model'):
+            images.execute(self.assets, self.out, decision)
+        self.api.assert_not_called()
+        self.assertFalse((self.out/'run').exists())
+
     def test_preflight_all_jobs_before_spending(self):
         d = self.approve()
+        with self.assertRaisesRegex(ValueError, 'USD'):
+            images.execute(self.assets, self.out, {k:v for k,v in d.items() if k != 'max_usd'})
         for bad in [dict(max_usd='0'),dict(max_usd='Infinity'),dict(quote_sha256='changed'),
                     dict(jobs=['guide','start']),dict(jobs=['guide','guide']),dict(jobs=['nonexistent'])]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):

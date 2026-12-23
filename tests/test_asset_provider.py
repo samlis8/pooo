@@ -13,9 +13,8 @@ PROFILES = json.loads((ROOT / "tools" / "image_profiles.json").read_text())["pro
 
 
 class Response:
-    def __init__(self, payload, headers=None):
+    def __init__(self, payload):
         self.payload = payload
-        self.headers = headers or {}
 
     def read(self):
         if isinstance(self.payload, bytes):
@@ -32,7 +31,6 @@ class Response:
 class AssetProviderTests(unittest.TestCase):
     def setUp(self):
         self.seedream = next(profile for profile in PROFILES if profile["id"] == "seedream-4.5")
-        self.qwen_turbo = next(profile for profile in PROFILES if profile["id"] == "qwen-image-2.1-turbo")
 
     def test_profiles_publish_two_fixed_price_reference_models(self):
         profiles = {profile["id"]: profile for profile in PROFILES}
@@ -43,16 +41,10 @@ class AssetProviderTests(unittest.TestCase):
                 self.assertEqual(profile["price_usd"], price)
                 self.assertGreater(profile["max_references"], 1)
 
-    def test_profiles_publish_qwen_models_with_cny_prices(self):
-        profiles = {profile["id"]: profile for profile in PROFILES}
-        for profile_id, price in (("qwen-image-2.1-turbo", "0.10"),
-                                  ("qwen-image-2.1-pro", "0.25")):
-            with self.subTest(profile=profile_id):
-                profile = profiles[profile_id]
-                self.assertEqual(profile["protocol"], "dashscope")
-                self.assertEqual(profile["price_cny"], price)
-                self.assertNotIn("price_usd", profile)
-                self.assertEqual(profile["max_references"], 10)
+    def test_unknown_protocol_cannot_fall_back_to_replicate(self):
+        with patch("tools.asset_provider.urlopen") as send, self.assertRaisesRegex(ValueError, "protocol"):
+            generate(dict(self.seedream, protocol="retired"), "test", "1:1", [], on_submitted=lambda _: None)
+        send.assert_not_called()
 
     def test_build_input_uses_profile_schema_and_all_references(self):
         refs = ["data:image/png;base64,AA==", "https://example.test/reference.jpg"]
@@ -69,15 +61,6 @@ class AssetProviderTests(unittest.TestCase):
                             "ratio_field": "canvas", "fixed": {"samples": 1}}
         self.assertEqual(build_input(profile, "test", "1:1", ["placeholder"]),
                          {"caption": "test", "frames": ["placeholder"], "canvas": "1:1", "samples": 1})
-
-    def test_build_input_maps_qwen_ratio_and_keeps_prompt_and_reference_order(self):
-        refs = ["data:image/png;base64,AA==", "data:image/png;base64,BB=="]
-        self.assertEqual(build_input(self.qwen_turbo, "原始提示词", "3:4", refs), {
-            "model": "qwen-image-2.1-turbo", "prompt": "原始提示词", "image": refs,
-            "response_format": "b64_json", "n": 1, "size": "1152x1536",
-            "prompt_extend": False, "watermark": False,
-        })
-        self.assertEqual(build_input(self.qwen_turbo, "竖幅", "9:16", [])["size"], "864x1536")
 
     def test_replicate_qwen_optional_single_image_and_token(self):
         for owner, name in (("qwen", "qwen-image-2"), ("qwen", "qwen-image-2-pro"),
@@ -144,68 +127,6 @@ class AssetProviderTests(unittest.TestCase):
         self.assertNotIn("test-token", str(error.exception))
         self.assertEqual(submitted, ["prediction-2"])
         self.assertEqual(sum(request.get_method() == "POST" for request in calls), 1)
-
-    def test_generate_qwen_submits_once_and_decodes_base64(self):
-        calls, submitted = [], []
-
-        def urlopen(request, timeout):
-            calls.append(request)
-            self.assertEqual(request.full_url,
-                             "https://dashscope.aliyuncs.com/compatible-mode/v1/images/generations")
-            self.assertEqual(request.get_method(), "POST")
-            self.assertEqual(timeout, 600)
-            self.assertEqual(request.headers["Authorization"], "Bearer test-token")
-            return Response({"data": [{"b64_json": "Z2VuZXJhdGVkLWltYWdl"}]},
-                            {"x-request-id": "request-1"})
-
-        with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-token"}, clear=True), \
-             patch("tools.asset_provider.urlopen", side_effect=urlopen):
-            result = generate(self.qwen_turbo, "原始提示词", "3:4", [], on_submitted=submitted.append)
-
-        self.assertEqual(result, b"generated-image")
-        self.assertEqual(submitted, ["request-1"])
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(json.loads(calls[0].data)["prompt"], "原始提示词")
-
-    def test_generate_qwen_records_a_local_id_when_response_has_no_request_id(self):
-        def urlopen(request, timeout):
-            return Response({"data": [{"b64_json": "Z2VuZXJhdGVkLWltYWdl"}]})
-
-        submitted = []
-        with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-token"}, clear=True), \
-             patch("tools.asset_provider.urlopen", side_effect=urlopen):
-            result = generate(self.qwen_turbo, "原始提示词", "3:4", [], on_submitted=submitted.append)
-
-        self.assertEqual(result, b"generated-image")
-        self.assertRegex(submitted[0], r"^local-[0-9a-f]{32}$")
-
-    def test_generate_qwen_rejects_invalid_response_without_resubmitting(self):
-        calls, submitted = [], []
-
-        def urlopen(request, timeout):
-            calls.append(request)
-            return Response({"error": {"message": "secret=bad"}}, {"x-request-id": "request-2"})
-
-        with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-token"}, clear=True), \
-             patch("tools.asset_provider.urlopen", side_effect=urlopen):
-            with self.assertRaisesRegex(AssetProviderError, "DashScope request failed") as error:
-                generate(self.qwen_turbo, "原始提示词", "3:4", [], on_submitted=submitted.append)
-
-        self.assertNotIn("bad", str(error.exception))
-        self.assertEqual(submitted, [])
-        self.assertEqual(len(calls), 1)
-
-    def test_generate_qwen_rejects_empty_or_malformed_data_without_resubmitting(self):
-        for data in ([], {}, ["invalid"]):
-            with self.subTest(data=data):
-                submitted = []
-                with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "test-token"}, clear=True), \
-                     patch("tools.asset_provider.urlopen", return_value=Response({"data": data})):
-                    with self.assertRaisesRegex(AssetProviderError, "returned no image"):
-                        generate(self.qwen_turbo, "原始提示词", "3:4", [],
-                                 on_submitted=submitted.append)
-                self.assertEqual(submitted, [])
-
 
 if __name__ == "__main__":
     unittest.main()

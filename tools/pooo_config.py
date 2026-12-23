@@ -15,7 +15,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 # Credentials are bound to installed adapters, never to a URL from a project or a preference.
 SERVICES = {
-    "dashscope": ("DASHSCOPE_API_KEY", "https://dashscope.aliyuncs.com/compatible-mode/v1/models"),
     "replicate": ("REPLICATE_API_TOKEN", "https://api.replicate.com/v1/account"),
     "minimax": ("MINIMAX_API_KEY", "https://api.minimax.io/v2/query/video_generation?page_size=1"),
     "ark": (
@@ -30,7 +29,7 @@ def models(kind):
     filename = {"image": "image_profiles.json", "video": "model_profiles.json"}[kind]
     profiles = json.loads(Path(__file__).with_name(filename).read_text(encoding="utf8"))["profiles"]
     if kind == "image":
-        return {p["id"]: p["protocol"] for p in profiles if p["protocol"] in ("replicate", "dashscope")}
+        return {p["id"]: p["protocol"] for p in profiles if p["protocol"] == "replicate"}
     providers = {
         urlsplit(url).hostname: provider
         for provider, (_, url) in SERVICES.items()
@@ -135,6 +134,12 @@ def preferences():
         for kind in KINDS:
             if kind in saved:
                 choice = saved[kind]
+                # A retired image provider must not block video preferences on upgrade.
+                if (kind == "image" and isinstance(choice["provider"], str)
+                        and isinstance(choice["model"], str) and choice["provider"] not in SERVICES
+                        and choice["model"] not in models(kind)):
+                    del saved[kind]
+                    continue
                 if (
                     choice["provider"] not in SERVICES
                     or models(kind)[choice["model"]] != choice["provider"]
@@ -252,11 +257,10 @@ def verify(kind, model=None):
         raise ValueError(f"Authentication not verified: HTTP {error.code}") from None
     except (OSError, HTTPException, ValueError):
         raise ValueError("Authentication not verified: service unavailable or invalid response") from None
-    list_field = "data" if provider == "dashscope" else "items"
     if (
         not isinstance(data, dict)
         or data.get("error")
-        or not (data.get("username") if provider == "replicate" else isinstance(data.get(list_field), list))
+        or not (data.get("username") if provider == "replicate" else isinstance(data.get("items"), list))
     ):
         raise ValueError("Authentication not verified: unexpected response")
     return "authenticated"
