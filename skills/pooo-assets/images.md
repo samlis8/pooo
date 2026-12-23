@@ -8,15 +8,15 @@ Design for the intended use. Make identity and wardrobe legible for a character,
 
 Follow [shared model setup](../model-setup.md) before actual generation. Create a task-local recipe. Use the user’s compatible profile from [the catalog](../../tools/image_profiles.json) by reference count, aspect ratio, cost and requested look. Check current model schema and price before spending. Each entry represents a single-output, per-image contract. Other protocols or metering require a verified adapter. Never drop inputs to fit a profile.
 
-For example, with missing assets guide, pier and arrival in the review package:
+In this example the user chose Qwen Image 3.0 Pro for the two standalone images and Seedream 4.5 for the arrival frame that combines both references.
 
 ```json
 {
-  "profile": "seedream-4.5", "ratio": "16:9", "style": "雨夜写实电影，冷蓝雨幕，暖色灯光。",
+  "profile": "qwen-image-3-pro", "ratio": "16:9", "style": "雨夜写实电影，冷蓝雨幕，暖色灯光。",
   "images": [
     {"id":"guide","ratio":"3:4","prompt":"向导全身定妆，短发，深蓝雨衣，右手持黑伞，面向画右。"},
     {"id":"pier"},
-    {"id":"arrival","refs":["guide","pier"],"prompt":"图1保留向导面容、雨衣和右手黑伞，图2保留木栈桥和灯柱位置。首帧向导左脚刚踏上栈桥，右脚仍在船上，面向画右。"}
+    {"id":"arrival","profile":"seedream-4.5","refs":["guide","pier"],"prompt":"图1保留向导面容、雨衣和右手黑伞，图2保留木栈桥和灯柱位置。首帧向导左脚刚踏上栈桥，右脚仍在船上，面向画右。"}
   ]
 }
 ```
@@ -39,7 +39,7 @@ Record the approved quote digest from preview, selected jobs, spending ceiling i
 {"quote_sha256":"<digest>","jobs":["guide"],"max_usd":"0.04","approved_refs":[]}
 ```
 
-Use separate quotes for CNY and USD. For `qwen-image-2.1-turbo` and `qwen-image-2.1-pro` use `total_cny` and approve with `max_cny`. Replicate uses `total_usd` and `max_usd`. Its `qwen-image-2` and `qwen-image-2-pro` accept at most one reference. Keep the chosen provider and model version explicit when comparing quotes.
+Use separate quotes for CNY and USD. For `qwen-image-2.1-turbo` and `qwen-image-2.1-pro` use `total_cny` and approve with `max_cny`. Replicate uses `total_usd` and `max_usd`. Its `qwen-image-3-pro`, `qwen-image-2` and `qwen-image-2-pro` accept at most one reference. Keep the chosen provider and model version explicit when comparing quotes.
 
 Read DASHSCOPE_API_KEY (Beijing) or REPLICATE_API_TOKEN through shared setup from the process environment or private user file. Never put it in project files, output or prompts. The budget check covers the local estimate. Provider charges may vary. A changed quote requires fresh consent.
 

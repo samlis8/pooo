@@ -243,6 +243,34 @@ class AssetImageTests(unittest.TestCase):
         self.assertEqual(q['recipe']['profile'],'nano-banana')
         self.assertNotIn('dummy',(self.out/'quote.json').read_text())
 
+    def test_qwen3_pro_one_off_and_saved_choice_with_multi_reference_override(self):
+        from tools import pooo_config
+        model = 'qwen-image-3-pro'
+        pooo_config.select('image','seedream-4.5')
+        single = dict(profile=model, ratio='9:16', images=[dict(id='guide',ratio='3:4'),dict(id='set')])
+        quote = images.estimate(self.assets,single)
+        self.assertEqual(quote['total_usd'],'0.08')
+        self.assertEqual(pooo_config.preferred('image'),'seedream-4.5')
+        self.assertEqual(quote['jobs'][1]['input_preview'],
+                         dict(prompt='测试外部素材 set',aspect_ratio='9:16',enable_prompt_expansion=False))
+
+        pooo_config.select('image',model)
+        self.assertEqual(pooo_config.status()['image']['variable'],'REPLICATE_API_TOKEN')
+        self.recipe.pop('profile')
+        with self.assertRaisesRegex(ValueError,'too many reference images'):
+            images.preview(self.assets,self.recipe,self.out)
+        self.recipe['images'][2]['profile']='seedream-4.5'
+        report = images.preview(self.assets,self.recipe,self.out)
+        jobs = read(self.out/'quote.json')['jobs']
+        self.assertEqual([j['profile'] for j in jobs],[model,model,'seedream-4.5'])
+        self.assertEqual(jobs[2]['refs'],['guide','set'])
+        self.assertEqual(pooo_config.preferred('image'),model)
+        approval = dict(quote_sha256=report['quote_sha256'],jobs=['guide','set'],
+                        approved_refs=[],max_usd='0.07')
+        with self.assertRaisesRegex(ValueError,'budget'):
+            images.execute(self.assets,self.out,approval)
+        self.api.assert_not_called()
+
     def test_changed_saved_model_invalidates_default_estimate(self):
         from tools import pooo_config
         pooo_config.select('image','seedream-4.5')

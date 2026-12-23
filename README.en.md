@@ -158,10 +158,10 @@ No key is needed for previews or estimates. Tell the assistant your preferred mo
 > **Version note**  If the extracted package does not contain `tools/pooo_config.py`, such as v0.1.0, set the [environment variables](#models-and-keys) where the assistant can read them. The automatic local-config steps below apply to packages that include that tool.
 
 ```text
-Use Seedream 4.5 for reference images and MiniMax H3 for video. Save my preferences and check the setup, but do not generate anything.
+Use Qwen Image 3.0 Pro on Replicate for reference images and MiniMax H3 for video. Save my preferences and check the setup, but do not generate anything.
 ```
 
-1. **Choose models.** If no choice or saved preference exists, the assistant offers image models (Seedream 4.5, Nano Banana, Qwen Image 2 / 2 Pro, and Qwen-Image 2.1 Turbo / Pro) or video models (MiniMax H3 and Seedance) and waits for your choice. Image and video choices are independent. A specific image can use a one-off model.
+1. **Choose models.** If you haven’t specified or saved an image model, Pooo recommends [Qwen Image 3.0 Pro on Replicate](https://replicate.com/alibaba/qwen-image-3-pro) first for text-only prompts or a single input image. You can choose another model or override it for one image. For multiple inputs, Pooo asks you to choose a compatible model such as Seedream 4.5. Video models are selected separately.
 2. **Enter keys.** First-time configuration creates `~/.pooo/` in your home directory. You do not create it yourself. The assistant gives you a local `.env` file link. Put the API key after the relevant equals sign and leave other lines blank. Never send keys in chat.
 3. **Reply “configured.”** The assistant checks that a key is present. To ask for provider authentication only, say “verify the image-service credential only, do not generate.” Verification reads an account, model-list or task-list endpoint and creates no media task.
 4. **Review the quote.** Choosing a model or entering a key never starts billing. Submission follows approval of that batch's assets, jobs, and budget. Select satisfactory images and clips only after results arrive.
@@ -276,7 +276,7 @@ Configure only services you intend to use. Both built-in image models use the sa
 | --- | --- | --- |
 | MiniMax International | `MINIMAX_API_KEY` | MiniMax H3 video |
 | Volcano Ark, Beijing | `ARK_API_KEY` | Seedance video |
-| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Seedream 4.5, Nano Banana, Qwen Image 2 / 2 Pro reference images |
+| [Replicate](https://replicate.com/account/api-tokens) | `REPLICATE_API_TOKEN` | Qwen Image 3.0 Pro, Seedream 4.5, Nano Banana, Qwen Image 2 / 2 Pro reference images |
 | [Alibaba Cloud Model Studio, Beijing](https://help.aliyun.com/zh/model-studio/get-api-key) | `DASHSCOPE_API_KEY` | Qwen-Image 2.1 Turbo / Pro |
 
 The available list depends on installed adapters. A custom provider needs an implemented and verified adapter. If a suitable model is unavailable, export prompts and generate elsewhere.
@@ -300,11 +300,11 @@ Run from project root. These commands stay offline. `status` shows preferences, 
 
 ```bash
 python3 tools/pooo_config.py status
-python3 tools/pooo_config.py select image seedream-4.5
+python3 tools/pooo_config.py select image qwen-image-3-pro
 python3 tools/pooo_config.py select video minimax-h3
 ```
 
-Images can also use `nano-banana`, `qwen-image-2`, `qwen-image-2-pro`, `qwen-image-2.1-turbo` or `qwen-image-2.1-pro`. Approve separate quotes for Alibaba Cloud in CNY and Replicate in USD. Video can use `seedance`. `python3 tools/pooo_config.py init` creates an empty template. macOS and Linux use permissions 0700 for the directory and 0600 for the file. Windows uses `.pooo` in the current user's home directory.
+Images can also use `seedream-4.5`, `nano-banana`, `qwen-image-2`, `qwen-image-2-pro`, `qwen-image-2.1-turbo` or `qwen-image-2.1-pro`. Approve separate quotes for Alibaba Cloud in CNY and Replicate in USD. Video can use `seedance`. `python3 tools/pooo_config.py init` creates an empty template. macOS and Linux use permissions 0700 for the directory and 0600 for the file. Windows uses `.pooo` in the current user's home directory.
 
 For online verification run `python3 tools/pooo_config.py verify image` or `python3 tools/pooo_config.py verify video`. A successful authenticated read means that read-only endpoint is reachable. It does not prove model access, credit, or generation quality. See [model selection and key setup](skills/model-setup.md).
 

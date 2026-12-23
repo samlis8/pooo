@@ -80,7 +80,8 @@ class AssetProviderTests(unittest.TestCase):
         self.assertEqual(build_input(self.qwen_turbo, "竖幅", "9:16", [])["size"], "864x1536")
 
     def test_replicate_qwen_optional_single_image_and_token(self):
-        for name in ("qwen-image-2", "qwen-image-2-pro"):
+        for owner, name in (("qwen", "qwen-image-2"), ("qwen", "qwen-image-2-pro"),
+                            ("alibaba", "qwen-image-3-pro")):
             profile = next(p for p in PROFILES if p["id"] == name)
             body = build_input(profile, "原文", "3:4", [])
             self.assertEqual(body, {"prompt":"原文", "aspect_ratio":"3:4", "enable_prompt_expansion":False})
@@ -93,7 +94,7 @@ class AssetProviderTests(unittest.TestCase):
                      Response(b"image")]) as send:
                 self.assertEqual(generate(profile, "原文", "3:4", [], on_submitted=lambda _: None), b"image")
             req = send.call_args_list[0].args[0]
-            self.assertEqual(req.full_url, f"https://api.replicate.com/v1/models/qwen/{name}/predictions")
+            self.assertEqual(req.full_url, f"https://api.replicate.com/v1/models/{owner}/{name}/predictions")
             self.assertEqual(req.headers["Authorization"], "Bearer test-token")
             self.assertEqual(json.loads(req.data), {"input":body})
 
